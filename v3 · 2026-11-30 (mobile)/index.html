@@ -1,0 +1,275 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="img/logo.svg" type="image/svg+xml">
+<title>mvltt</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="mark" viewBox="40 69 229 140"><path d="M 40.25,69.35 L 43.85,69.35 C 49.65,69.35 52.05,72.95 52.05,79.15 L 52.05,147.90 C 52.05,158.35 58.60,162.25 68.55,157.75 C 75.00,154.85 82.20,148.85 88.00,143.90 L 124.80,112.55 C 126.40,111.20 128.80,110.75 131.35,110.75 L 143.95,110.75 C 145.30,110.75 145.80,111.30 145.80,112.65 L 145.80,151.55 C 145.80,158.05 147.75,161.55 151.95,161.55 C 155.75,161.55 157.75,158.10 160.00,152.95 L 197.85,70.55 C 198.25,69.65 198.80,69.35 199.90,69.35 L 208.05,69.35 C 209.15,69.35 209.70,69.70 210.10,70.65 L 269.00,208.65 L 260.85,208.65 C 255.55,208.65 253.00,205.65 250.75,200.20 L 212.65,107.20 C 210.10,101.00 207.55,97.65 203.65,97.65 C 199.45,97.65 196.85,100.55 194.55,106.05 L 152.25,207.55 C 151.85,208.50 151.25,208.85 150.10,208.85 L 141.05,208.85 C 136.00,208.85 134.15,206.45 134.15,201.60 L 134.15,148.65 C 134.15,142.25 131.75,139.70 127.65,141.65 C 124.50,143.15 121.05,146.75 117.40,150.30 L 57.30,208.25 C 56.85,208.70 56.10,208.95 55.30,208.95 L 40.25,208.95 Z"/></symbol>
+</svg>
+<div class="intro" aria-hidden="true"><svg class="intro-ring r5"><use href="#mark"/></svg><svg class="intro-ring r4"><use href="#mark"/></svg><svg class="intro-ring r3"><use href="#mark"/></svg><svg class="intro-ring r2"><use href="#mark"/></svg><svg class="intro-ring r1"><use href="#mark"/></svg><svg class="intro-mark"><use href="#mark"/></svg></div>
+<div class="prog" id="prog"></div>
+<div class="appview" id="appview" hidden role="dialog" aria-modal="true" aria-label="Project app">
+  <div class="av-bar"><span class="brand"><svg class="mark"><use href="#mark"/></svg></span><span class="av-title mono"></span><span class="live mono"><b></b>Live</span><button class="av-close btn sm" type="button">Back to portfolio ✕</button></div>
+  <div class="av-frame"></div>
+</div>
+<nav class="nav px">
+  <a class="brand mono" href="#top"><svg class="mark" aria-label="mvltt"><use href="#mark"/></svg><span>mvltt.com</span></a>
+  <ul class="mono"><li><a href="#work">Work</a></li><li><a href="#about">About</a></li><li><a href="#background">Background</a></li><li><a href="#contact">Contact</a></li></ul>
+</nav>
+<div class="tabs" id="tabs" aria-label="Sections"></div>
+
+<!-- 01 COVER -->
+<header class="sl cover" id="top" data-name="Cover">
+  <div class="ghost" aria-hidden="true">mvltt</div>
+  <div class="sl-top px mono"><b>mvltt.com</b><span>Portfolio / 2026</span><span>Recife, PE · 08°03′S 34°52′W</span></div>
+  <div class="sl-body px" style="padding-block:24px 28px">
+    <div class="play" data-play style="flex:1">
+      <div class="obj o-mark" data-x="0" data-y=".04" data-mx="0" data-my=".02"><svg class="mark" aria-label="mvltt logo"><use href="#mark"/></svg></div>
+      <div class="obj o-portrait" data-x=".97" data-y="1" data-mx="1" data-my="1"><img src="img/p_front.webp" alt="Portrait of Matheus"></div>
+      <div class="obj o-word" data-x="0" data-y=".4" data-mx="0" data-my=".3">Matheus</div>
+      <div class="obj o-word" data-x="0" data-y=".57" data-mx="0" data-my=".41">Vilaverde</div>
+      <div class="obj o-word bold" data-x="0" data-y=".74" data-mx="0" data-my=".52">Lazzarotto</div>
+      <div class="obj o-role" data-x="0" data-y=".97" data-mx="0" data-my=".7"><p>Software developer.<br><b>End to end.</b></p><p class="mono">Data pipelines<br>Search &amp; RAG<br>Tools that ship</p></div>
+      <div class="ctrl"><button class="btn" data-reset hidden>Tidy up</button></div>
+    </div>
+  </div>
+  <div class="ticker mono" aria-hidden="true"><div><span>Python</span><span>·</span><span>C</span><span>·</span><span>SQLite</span><span>·</span><span>MCP servers</span><span>·</span><span>BM25 + embeddings</span><span>·</span><span>pytest</span><span>·</span><span>GitHub Actions</span><span>·</span><span>PyInstaller</span><span>·</span><span>curses</span><span>·</span><span>Linux</span><span>·</span><span>Python</span><span>·</span><span>C</span><span>·</span><span>SQLite</span><span>·</span><span>MCP servers</span><span>·</span><span>BM25 + embeddings</span><span>·</span><span>pytest</span><span>·</span><span>GitHub Actions</span><span>·</span><span>PyInstaller</span><span>·</span><span>curses</span><span>·</span><span>Linux</span><span>·</span></div></div>
+</header>
+
+<!-- 02 ABOUT -->
+<section class="sl about" id="about" data-name="About">
+  <div class="sl-top px mono"><b>About</b><span>Philosophy (UFPE) → Computer Science (CESAR School)</span></div>
+  <div class="play" data-play>
+    <div class="obj o-portrait" data-x=".97" data-y="1" data-mx=".5" data-my="1"><img src="img/p_up.webp" alt="Matheus looking up, in profile"></div>
+  </div>
+  <div class="sl-body px">
+    <h2>Philosophy,<br><em>then</em> code<span class="a">.</span></h2>
+    <p class="lede">Software developer focused on <b>end-to-end development</b>: from raw dumps to normalized databases, search indexes, MCP servers and the interface on top. Looking for new technical challenges, with a real interest in <b>personal data ownership</b>.</p>
+    <div class="stats">
+      <div><strong>46</strong><span class="mono">Rulebooks indexed</span></div>
+      <div><strong>28,880</strong><span class="mono">Wiki pages searchable</span></div>
+      <div><strong>13,165</strong><span class="mono">Embedding vectors</span></div>
+      <div><strong>100%</strong><span class="mono">Top-1, terms by name</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 WORK INDEX -->
+<section class="sl" id="work" data-name="Selected work">
+  <div class="sl-top px mono"><b>Selected work</b><span>5 projects</span></div>
+  <div class="sl-body px">
+    <div class="windex">
+      <div>
+        <div class="masked" style="background-image:url(img/leg1.webp)" role="img" aria-label="mvltt logo filled with a project screenshot"></div>
+        <h2>Selected<br><b>work</b></h2>
+      </div>
+      <nav class="wlist" aria-label="Projects">
+        <a href="#p1"><span class="n">P/01</span><div><h3>DF Legends</h3><p class="mono">Historical data pipeline · Python · SQLite · MCP</p></div></a>
+        <a href="#p2"><span class="n">P/02</span><div><h3>DF Wiki Search</h3><p class="mono">Full-text wiki search · Python · SQLite · CI</p></div></a>
+        <a href="#p3"><span class="n">P/03</span><div><h3>Rulebook search</h3><p class="mono">RAG · Embeddings · BM25 · MCP</p></div></a>
+        <a href="#p4"><span class="n">P/04</span><div><h3>GURPS Sheet Migrator</h3><p class="mono">Three-way merge · pytest · PyInstaller</p></div></a>
+        <a href="#p5"><span class="n">P/05</span><div><h3>thermo-scout</h3><p class="mono">Hardware temps in the terminal · C</p></div></a>
+      </nav>
+    </div>
+  </div>
+</section>
+
+<!-- 04 DF LEGENDS -->
+<section class="sl dark" id="p1" data-name="DF Legends">
+  <div class="sl-top px mono"><span class="ac">P/01 — Data pipeline</span><a class="repo" href="https://github.com/matlzztt/df-legends-interpreter" target="_blank" rel="noopener">github.com/matlzztt/df-legends-interpreter ↗</a></div>
+  <div class="sl-body px">
+    <div class="phead">
+      <div>
+        <h2 class="ptitle">DF Legends</h2>
+        <p class="psub">Two XML exports, one clean database.</p>
+        <div class="chips"><span>Python</span><span>SQLite</span><span>MCP</span></div>
+      </div>
+      <ul class="bul">
+        <li>Merges two complementary XML exports into one normalized SQLite database with two-pass streaming.</li>
+        <li>Invariant checks halt the build on real defects, like broken joins or sentinel values leaking into data.</li>
+        <li>Rebuilt from scratch after an audit; a pure, unit-tested query layer sits behind the MCP server, every list paginated.</li>
+      </ul>
+    </div>
+    <a class="app-card" href="#legends" aria-label="Open Legends Codex">
+      <div class="demo-bar"><i></i><i></i><i></i><span class="mono">Legends Codex</span><span class="open mono">Open the app →</span></div>
+      <div class="app-poster"><img src="img/leg1.webp" alt="Legends Codex civilization view"></div>
+    </a>
+    <p class="demo-note mono">Opens the real Legends Codex front end on a generated sample world.</p>
+  </div>
+</section>
+
+<!-- 05 DF WIKI SEARCH -->
+<section class="sl dark" id="p2" data-name="DF Wiki Search">
+  <div class="sl-top px mono"><a class="repo" href="https://github.com/matlzztt/df-wiki-search" target="_blank" rel="noopener">github.com/matlzztt/df-wiki-search ↗</a><span class="ac">P/02 — Full-text search</span></div>
+  <div class="sl-body px">
+    <div class="phead">
+      <div>
+        <h2 class="ptitle">DF Wiki Search</h2>
+        <p class="psub"><b>28,880</b> pages from a 64&nbsp;MB dump.</p>
+        <div class="chips"><span>Python</span><span>SQLite</span><span>MCP</span><span>Actions</span></div>
+      </div>
+      <ul class="bul">
+        <li>Markup-to-text conversion, stemming and phrase search, exposed through an MCP server with three tools.</li>
+        <li>Atomic build: the index is generated in a temp file and only replaces the live one after its checks pass.</li>
+        <li>Known-answer relevance tests; CI on Linux and Windows, Python 3.10 and 3.14, sdist and wheel.</li>
+      </ul>
+    </div>
+    <a class="app-card" href="#wiki" aria-label="Open DF Wiki Search">
+      <div class="demo-bar"><i></i><i></i><i></i><span class="mono">DF Wiki Search</span><span class="open mono">Open the app →</span></div>
+      <div class="app-poster"><img src="img/wiki1.webp" alt="DF Wiki Search landing page"></div>
+    </a>
+    <p class="demo-note mono">Opens the real web UI with a search index built by the project's own Python engine from its demo corpus. Try “steel” or “magma pump”.</p>
+  </div>
+</section>
+
+<!-- 06 RAG -->
+<section class="sl" id="p3" data-name="Rulebook search">
+  <div class="sl-top px mono"><span class="ac">P/03 — AI-powered rulebook search (RAG)</span><span>V5 Toolkit · gurps-rules</span></div>
+  <div class="sl-body px">
+    <div class="rag-head">
+      <h2 class="ptitle" style="font-size:clamp(52px,6vw,110px)">Rulebook search</h2>
+      <div>
+        <div class="flow" aria-label="Query goes to BM25 and vector search, fused by RRF, returning page and errata">
+          <div class="node dark">Query</div><div class="ln"></div><div class="stack"><div class="node">BM25</div><div class="node">Vectors</div></div><div class="ln"></div><div class="node ac">RRF</div><div class="ln"></div><div class="node dark">Page + errata</div>
+        </div>
+        <p class="flowcap mono">Hybrid retrieval · weights picked by a parameter sweep · every chunk traced to its printed page</p>
+      </div>
+    </div>
+    <div class="rag-big">13,165<small>Embedding vectors · Vampire: The Masquerade 5e</small></div>
+    <div class="raggrid">
+      <div><strong>21</strong><span>V5 books extracted, with official errata applied as a correction layer</span></div>
+      <div><strong>9,107</strong><span>Chunks, plus 828 parsed stat blocks</span></div>
+      <div><strong>25</strong><span>GURPS 4e books with hybrid BM25 + vector search</span></div>
+      <div><strong>8,424</strong><span>GURPS chunks fused through reciprocal rank fusion</span></div>
+      <div><strong class="ac">100%</strong><span>Top-1 accuracy on held-out term-by-name questions, limits documented</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 07 GURPS -->
+<section class="sl" id="p4" data-name="GURPS Sheet Migrator">
+  <div class="sl-top px mono"><span class="ac">P/04 — Desktop + CLI tool</span><a class="repo" href="https://github.com/matlzztt/gurps-sheet-migrator" target="_blank" rel="noopener">github.com/matlzztt/gurps-sheet-migrator ↗</a></div>
+  <div class="sl-body px">
+    <div class="proj" style="align-items:end">
+      <div class="copy">
+        <h2 class="ptitle" style="font-size:clamp(56px,7.4vw,132px)">GURPS Sheet<br>Migrator</h2>
+        <div class="chips"><span>Python</span><span>pytest</span><span>PyInstaller</span><span>Actions</span></div>
+      </div>
+      <ul class="bul">
+        <li>Converts Foundry VTT exports back into GCS character sheets, closing a workflow that only ran one way.</li>
+        <li>Three-way merge with snapshot storage, so edits made in GCS after export are never silently overwritten.</li>
+        <li>pytest, CI in GitHub Actions, and a single-file Windows executable.</li>
+      </ul>
+    </div>
+    <div class="play desk" data-play style="height:clamp(320px,30vw,520px);margin-top:clamp(24px,3vw,48px)">
+      <div class="obj w-m" data-x="0" data-y=".9" style="width:min(36%,640px)"><div class="shot lift"><div class="bar"><i></i><i></i><i></i><span>conflicts</span></div><div class="img"><img src="img/g1.webp" alt="Three-way conflicts view"></div></div></div>
+      <div class="obj w-m" data-x="1" data-y=".9" style="width:min(36%,640px)"><div class="shot lift"><div class="bar"><i></i><i></i><i></i><span>new sheet</span></div><div class="img"><img src="img/g4.webp" alt="New sheet view"></div></div></div>
+      <div class="obj w-m" data-x=".5" data-y="0" style="width:min(40%,700px)"><div class="shot lift"><div class="bar"><i></i><i></i><i></i><span>merge ledger</span></div><div class="img"><img src="img/g2.webp" alt="Merge ledger view"></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 08 THERMO -->
+<section class="sl dark" id="p5" data-name="thermo-scout">
+  <div class="sl-top px mono"><span class="ac">P/05 — Systems · C</span><a class="repo" href="https://github.com/matlzztt/thermo-scout" target="_blank" rel="noopener">github.com/matlzztt/thermo-scout ↗</a></div>
+  <div class="sl-body px">
+    <div class="phead">
+      <div>
+        <h2 class="ptitle">thermo-scout</h2>
+        <p class="psub">Hardware temps, live, in the terminal.</p>
+        <div class="chips"><span>C</span><span>lm_sensors</span><span>curses</span></div>
+      </div>
+      <ul class="bul">
+        <li>Reads hardware temperatures through lm_sensors into a curses terminal UI.</li>
+        <li>Custom logging subsystem and modular code split into headers.</li>
+        <li>Versioned releases; v0.4 adds a full-screen dashboard with live graphs.</li>
+      </ul>
+    </div>
+    <a class="app-card" href="#thermo" aria-label="Open thermo-scout">
+      <div class="demo-bar"><i></i><i></i><i></i><span class="mono">thermo-scout</span><span class="open mono">Open the app →</span></div>
+      <div class="app-poster"><img src="img/th1.webp" alt="thermo-scout dashboard"></div>
+    </a>
+    <p class="demo-note mono">Opens the curses dashboard ported to the browser, fed by the app's own demo sensor generator.</p>
+  </div>
+</section>
+
+<!-- 09 BACKGROUND -->
+<section class="sl" id="background" data-name="Background">
+  <div class="sl-top px mono"><b>Background</b><span>Experience · Education · Languages</span></div>
+  <div class="sl-body px">
+    <div class="sheet">
+      <figure><div class="ph"><img src="img/fx1.webp" alt="Matheus looking down"></div><figcaption class="mono"><span>Fig. A</span><span>Debug</span></figcaption></figure>
+      <figure><div class="ph"><img src="img/fx2.webp" alt="Same photo with traced outlines"></div><figcaption class="mono"><span>Fig. B</span><span>Focus</span></figcaption></figure>
+      <figure><div class="ph"><img src="img/fx3.webp" alt="Same photo as contour lines"></div><figcaption class="mono"><span>Fig. C</span><span>Think</span></figcaption></figure>
+      <figure><div class="ph"><img src="img/fx4.webp" alt="Same photo as halftone dots with orange outlines"></div><figcaption class="mono"><span>Fig. D</span><span>Ship</span></figcaption></figure>
+    </div>
+    <div class="cols">
+      <div><h4>Experience</h4>
+        <div class="entry"><span class="y">2022–23</span><div><b>Release Analyst, Magroove</b><span>Checked credits, tracks, ISRC and UPC codes before distribution to streaming platforms.</span></div></div>
+        <div class="entry"><span class="y">2022</span><div><b>Teaching Assistant, CESAR School</b><span>Intro to Programming in the NExT program: types, control flow, arrays.</span></div></div>
+      </div>
+      <div><h4>Education</h4>
+        <div class="entry"><span class="y">2022–25</span><div><b>Computer Science</b><span>CESAR School</span></div></div>
+        <div class="entry"><span class="y">2016–22</span><div><b>Philosophy</b><span>UFPE</span></div></div>
+        <div class="entry"><span class="y">2022</span><div><b>FAST · Technodesign (UX)</b><span>CESAR School</span></div></div>
+      </div>
+      <div><h4>Languages</h4>
+        <div class="entry" style="grid-template-columns:1fr"><div><b>Portuguese</b><span>Native</span></div></div>
+        <div class="entry" style="grid-template-columns:1fr"><div><b>English</b><span>Fluent</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 SKILLS -->
+<section class="sl skills" data-name="Skills">
+  <svg class="mark wm" aria-hidden="true"><use href="#mark"/></svg>
+  <div class="sl-top px mono"><b>Toolkit</b><span>What I reach for</span></div>
+  <div class="sl-body px">
+    <p class="langs">Python <span>C</span> SQL<i>.</i><br><span>JavaScript</span> HTML <span>CSS</span></p>
+    <div class="cats">
+      <div><h4>Data &amp; AI</h4><p>Data pipelines (XML, MediaWiki), relational modeling, API development, full-text and hybrid search, RAG, MCP servers</p></div>
+      <div><h4>Quality &amp; delivery</h4><p>pytest, unit and end-to-end tests, CI with GitHub Actions, packaging with wheel and PyInstaller</p></div>
+      <div><h4>Systems</h4><p>Linux (Mint, Arch), virtualization, Zsh, GNU Coreutils, lm_sensors, curses</p></div>
+      <div><h4>Tools &amp; process</h4><p>Git, GitHub, JIRA, Notion, Trello, technical documentation</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11 CONTACT -->
+<section class="sl contact dark" id="contact" data-name="Contact">
+  <div class="play" data-play>
+    <div class="obj o-giant" data-x="1.15" data-y=".7" data-spring><svg class="mark" aria-label="mvltt logo, draggable"><use href="#mark"/></svg></div>
+  </div>
+  <div class="sl-top px mono"><b>Contact</b><span>Recife, PE</span></div>
+  <div class="sl-body px" style="pointer-events:none">
+    <h2>Let's build<br><b>something.</b></h2>
+    <div class="links" style="pointer-events:auto">
+      <a href="https://mvltt.com" target="_blank" rel="noopener"><span>mvltt.com</span><span class="mono">Web ↗</span></a>
+      <div><span style="user-select:all">m.v.lazza@gmail.com</span><span class="mono">Email</span></div>
+      <a href="https://github.com/matlzztt" target="_blank" rel="noopener"><span>github.com/matlzztt</span><span class="mono">GitHub ↗</span></a>
+      <a href="https://linkedin.com/in/matheus-lazzarotto" target="_blank" rel="noopener"><span>in/matheus-lazzarotto</span><span class="mono">LinkedIn ↗</span></a>
+    </div>
+  </div>
+</section>
+<footer class="foot" id="foot" aria-label="Footer">
+  <div class="foot-row px mono"><b>mvltt.com</b><span>Recife, PE</span></div>
+  <div class="foot-stage" aria-hidden="true"><svg class="f-ring"><use href="#mark"/></svg><svg class="f-ring"><use href="#mark"/></svg><svg class="f-ring"><use href="#mark"/></svg><svg class="f-ring"><use href="#mark"/></svg><svg class="foot-logo"><use href="#mark"/></svg><span class="foot-hint mono">Click</span></div>
+  <div class="foot-row px mono"><span>© 2026 Matheus Vilaverde Lazzarotto</span><a href="#top">Back to top ↑</a></div>
+</footer>
+
+
+<script src="js/site.js"></script>
+
+
+
+</body>
+</html>

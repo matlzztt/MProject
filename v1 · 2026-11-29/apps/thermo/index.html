@@ -1,0 +1,323 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>thermo-scout</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap">
+<style>html,body{margin:0;height:100%;background:#000;color:#fff;font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+.term{height:100%;display:flex;flex-direction:column;outline:none}
+.term pre{flex:1;margin:0;padding:12px 8px 6px;font:13px/1.18 "JetBrains Mono",ui-monospace,Menlo,monospace;white-space:pre;overflow:hidden;cursor:default}
+.term-keys{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-top:1px solid #1d1d20}
+.term-keys button{all:unset;cursor:pointer;border:1px solid #2e2e33;color:#ffaf00;padding:6px 10px;border-radius:6px;font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.term-keys button:hover{border-color:#ffaf00}
+@media (max-width:640px){.term pre{font-size:9px}}</style></head><body>
+<div class="term" id="thermo" tabindex="0" aria-label="thermo-scout terminal. Arrow keys select a sensor, P pauses, U switches units, plus and minus change the rate.">
+<pre></pre>
+<div class="term-keys"><button data-key="up">↑</button><button data-key="down">↓</button><button data-key="p">Pause</button><button data-key="u">°C/°F</button><button data-key="+">Faster</button><button data-key="-">Slower</button><button data-key="r">Reset stats</button></div>
+</div>
+<script>/* thermo-scout, ported from its curses UI (ui.c) and demo generator (sensor.c) to the browser.
+   Same layout rules, glyphs, colour ramp and synthetic sensors; a <pre> stands in for the terminal. */
+(function(){
+  const host = document.getElementById("thermo");
+  if (!host) return;
+  const pre = host.querySelector("pre");
+  const GRAD_N = 10;
+  const RAMP = ["#0000ff","#005fff","#00afff","#00ffff","#00ff00","#87ff00","#ffff00","#ffaf00","#ff5f00","#ff0000"];
+  const C = { ACCENT:"#ffaf00", DIM:"#808080", BRAND:"#ffaf00", BAR:"#ffffff", KEY:"#ffaf00", TEXT:"#ffffff", RULE:"#303030",
+    CRIT:"#ff0000", HOT:"#ff5f00", WARM:"#ffff00", COOL:"#00ffff", BARACC:"#ffaf00", BARDIM:"#808080", LIVE:"#00ff00", PAUSE:"#ff0000", HIGH:"#ffff00" };
+  const G = i => RAMP[i - 1];
+  const HIST_LEN = 600, MAX = 64;
+
+  const DEMO = [
+    ["coretemp-isa-0000","Package id 0",47,26,80,100,38,0.0,0.8],
+    ["coretemp-isa-0000","Core 0",45,27,80,100,38,0.2,1.6],
+    ["coretemp-isa-0000","Core 1",44,25,80,100,38,0.5,1.6],
+    ["coretemp-isa-0000","Core 2",46,29,80,100,38,0.1,1.6],
+    ["coretemp-isa-0000","Core 3",43,23,80,100,38,0.7,1.6],
+    ["amdgpu-pci-0300","edge",54,16,0,100,71,1.3,0.5],
+    ["amdgpu-pci-0300","junction",63,25,0,110,71,1.2,0.9],
+    ["amdgpu-pci-0300","mem",70,8,0,105,90,1.8,0.3],
+    ["nvme-pci-0100","Composite",39,6,83,85,120,2.4,0.2],
+    ["acpitz-acpi-0","temp1",41,5,0,105,150,0.4,0.1],
+  ];
+  function noise(i, k) {
+    let x = (Math.imul(k, 2654435761) ^ (i * 40503 + 0x9e37)) >>> 0;
+    x = (x ^ (x >>> 13)) >>> 0; x = Math.imul(x, 0x5bd1e995) >>> 0; x = (x ^ (x >>> 15)) >>> 0;
+    return (x & 0xffff) / 32767.5 - 1;
+  }
+  function demoPoll(t) {
+    const k = Math.floor(t * 4);
+    return DEMO.map((d, i) => {
+      const [device, label, base, swing, high, crit, period, phase, nz] = d;
+      const w = 0.5 + 0.5 * Math.sin(2 * Math.PI * t / period + phase);
+      const burst = Math.pow(Math.max(0, Math.sin(2 * Math.PI * t / (period * 2.7) + phase)), 6);
+      return { device, label, temp: base + swing * (0.65 * w * w + 0.45 * burst) + nz * noise(i, k),
+        high, has_high: high > 0, crit, has_crit: crit > 0 };
+    });
+  }
+
+  const app = { now: [], hist: [], n: 0, selected: 0, paused: false, fahrenheit: false, logging: true, demo: true, interval: 1.0, t: 0 };
+  const newHist = () => ({ v: new Float64Array(HIST_LEN), len: 0, head: 0, min: 0, max: 0, sum: 0, count: 0 });
+  function push(r) {
+    if (r.length !== app.n) app.hist = r.map(newHist);
+    app.n = r.length; app.now = r;
+    r.forEach((x, i) => { const h = app.hist[i], v = x.temp;
+      h.v[h.head] = v; h.head = (h.head + 1) % HIST_LEN; if (h.len < HIST_LEN) h.len++;
+      if (!h.count || v < h.min) h.min = v; if (!h.count || v > h.max) h.max = v; h.sum += v; h.count++; });
+  }
+  const histAt = (h, back) => h.v[(h.head - 1 - back + HIST_LEN * 2) % HIST_LEN];
+
+  const disp = c => app.fahrenheit ? c * 9 / 5 + 32 : c;
+  const unit = () => app.fahrenheit ? "°F" : "°C";
+  const ceilingOf = r => r.has_crit ? r.crit : r.has_high ? r.high + 15 : 100;
+  const heat = (r, t) => { const f = (t - 25) / (ceilingOf(r) - 25); return f < 0 ? 0 : f > 1 ? 1 : f; };
+  const grad = f => { let i = Math.floor(f * GRAD_N); if (i >= GRAD_N) i = GRAD_N - 1; if (i < 0) i = 0; return 1 + i; };
+  const ST = { COOL: 0, WARM: 1, HOT: 2, CRIT: 3 };
+  const stateOf = r => (r.has_crit && r.temp >= r.crit) ? 3 : ((r.has_high && r.temp >= r.high) || heat(r, r.temp) > 0.85) ? 2 : heat(r, r.temp) > 0.55 ? 1 : 0;
+  const STATE_TXT = ["● COOL", "● WARM", "● HOT", "● CRIT"], STATE_COL = [C.COOL, C.WARM, C.HOT, C.CRIT];
+  const f1 = v => v.toFixed(1), pad = (s, n) => (" ".repeat(n) + s).slice(-n);
+  const splitDev = d => { const i = d.indexOf("-"); return i < 0 ? [d.toUpperCase(), ""] : [d.slice(0, i).toUpperCase(), d.slice(i + 1)]; };
+
+  /* virtual terminal */
+  let Wc = 120, Hc = 40, grid = [], rowMap = [];
+  function clear() { grid = []; for (let y = 0; y < Hc; y++) { const row = []; for (let x = 0; x < Wc; x++) row.push([" ", C.TEXT, 0, 0]); grid.push(row); } rowMap = []; }
+  function put(y, x, col, bold, s, dim) {
+    const chars = [...String(s)];
+    if (y < 0 || y >= Hc) return chars.length;
+    chars.forEach((ch, i) => { const xx = x + i; if (xx >= 0 && xx < Wc) grid[y][xx] = [ch, col, bold ? 1 : 0, dim ? 1 : 0]; });
+    return chars.length;
+  }
+  const rep = (y, x, n, col, bold, s, dim) => { for (let i = 0; i < n; i++) put(y, x + i, col, bold, s, dim); };
+  const fill = (y, x, n, col) => rep(y, x, n, col, 0, " ");
+  const braille = (y, x, bits, col, bold, dim) => put(y, x, col, bold, String.fromCharCode(0x2800 + bits), dim);
+  const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  function flush() {
+    let out = "";
+    for (let y = 0; y < Hc; y++) {
+      let run = "", st = null;
+      const close = () => { if (st !== null) out += `<span style="color:${st[0]}${st[1] ? ";font-weight:700" : ""}${st[2] ? ";opacity:.42" : ""}">${esc(run)}</span>`; };
+      for (const [ch, col, b, d] of grid[y]) {
+        if (!st || st[0] !== col || st[1] !== b || st[2] !== d) { close(); st = [col, b, d]; run = ""; }
+        run += ch;
+      }
+      close(); out += "\n";
+    }
+    pre.innerHTML = out;
+  }
+
+  /* header / footer */
+  function header(y, brand) {
+    fill(y, 0, Wc, C.BAR);
+    let x = 2;
+    if (brand) { x = 1 + put(y, 1, C.BRAND, 1, "◆ THERMO·SCOUT"); x += 1 + put(y, x + 1, C.BARDIM, 0, "v0.4"); x += 3; }
+    const d = new Date(), clock = [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, "0")).join(":");
+    x += 3 + put(y, x, C.BAR, 1, clock);
+    x += app.paused ? put(y, x, C.PAUSE, 1, "❚❚ PAUSED") : put(y, x, C.LIVE, 1, "● LIVE");
+    x += 1 + put(y, x + 1, C.BARDIM, 0, `every ${app.interval.toFixed(1)}s`);
+    x += 3 + put(y, x + 3, app.logging ? C.BARACC : C.BARDIM, 0, app.logging ? "● LOG" : "○ LOG");
+    if (app.demo) x += 3 + put(y, x + 3, C.BARACC, 1, "◇ DEMO DATA");
+    if (app.n) {
+      let hot = 0; for (let i = 1; i < app.n; i++) if (heat(app.now[i], app.now[i].temp) > heat(app.now[hot], app.now[hot].temp)) hot = i;
+      const r = app.now[hot], val = f1(disp(r.temp)) + unit();
+      let px = Wc - 1 - (5 + r.label.length + 1 + [...val].length);
+      if (px > x + 4) { px += put(y, px, C.BARDIM, 0, "PEAK "); px += put(y, px, C.BAR, 1, r.label + " "); put(y, px, G(grad(heat(r, r.temp))), 1, val); }
+    }
+  }
+  const FACE = { T:["╶┬╴"," │ "," ╵ "], H:["╷ ╷","├─┤","╵ ╵"], E:["┌─╴","├─ ","└─╴"], R:["┌─╮","├┬╯","╵╰╴"], M:["┌┬╮","│││","╵╵╵"],
+    O:["╭─╮","│ │","╰─╯"], S:["╭─╴","╰─╮","╶─╯"], C:["╭─╴","│  ","╰─╴"], U:["╷ ╷","│ │","╰─╯"], "-":["   ","╶─╴","   "] };
+  function title(y, x, txt) {
+    const n = txt.length, x0 = x;
+    for (let i = 0; i < n; i++) { const g = FACE[txt[i]]; if (!g) { x += 2; continue; }
+      const col = G(grad(n > 1 ? i / (n - 1) : 0)); for (let r = 0; r < 3; r++) put(y + r, x, col, 1, g[r]); x += 4; }
+    return x - x0 - 1;
+  }
+  function summary(y) {
+    let devices = 0, sum = 0, worst = 0;
+    app.now.forEach((r, i) => { if (i === 0 || r.device !== app.now[i - 1].device) devices++; sum += r.temp; worst = Math.max(worst, stateOf(r)); });
+    const verdict = ["NOMINAL", "WARMING", "RUNNING HOT", "CRITICAL"];
+    let x = 2;
+    x += put(y, x, C.TEXT, 1, String(app.n)); x += put(y, x, C.DIM, 0, " sensors  ·  ");
+    x += put(y, x, C.TEXT, 1, String(devices)); x += put(y, x, C.DIM, 0, " devices  ·  mean ");
+    x += put(y, x, C.TEXT, 1, f1(disp(app.n ? sum / app.n : 0)) + unit()); x += put(y, x, C.DIM, 0, "  ·  system  ");
+    put(y, x, STATE_COL[worst], 1, "● " + verdict[worst]);
+  }
+  function footer(y) {
+    let x = 2;
+    for (const [k, l] of [["↑↓","select"],["p","pause"],["+/-","rate"],["u","°C/°F"],["l","log"],["r","reset stats"]]) {
+      x += put(y, x, C.KEY, 1, k); x += put(y, x, C.DIM, 0, ` ${l}     `);
+    }
+  }
+
+  /* sensor list */
+  function bar(y, x, w, r, t) {
+    const f = heat(r, t), cells = f * w, full = Math.floor(cells), hp = r.has_high ? Math.floor(heat(r, r.high) * w) : -1;
+    for (let i = 0; i < w; i++) {
+      const col = G(grad(i / w));
+      if (i < full) put(y, x + i, col, 1, "━");
+      else if (i === full && cells - full > 0.5) put(y, x + i, col, 1, "╸");
+      else if (i === hp) put(y, x + i, C.HIGH, 0, "┊");
+      else put(y, x + i, C.RULE, 0, "─");
+    }
+  }
+  const DOT = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]];
+  function spark(y, x, w, h, r) {
+    const n = Math.min(h.len, w * 2);
+    let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < n; i++) { const v = histAt(h, i); if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (hi - lo < 4) { const m = (hi + lo) / 2; lo = m - 2; hi = m + 2; }
+    const bits = new Array(64).fill(0), peak = new Array(64).fill(-1e9);
+    let prev = -1;
+    for (let i = 0; i < n; i++) {
+      const v = histAt(h, n - 1 - i), dx = w * 2 - n + i, c = dx >> 1;
+      if (c >= 64) break;
+      const dy = Math.round((v - lo) / (hi - lo) * 3);
+      let a0 = prev < 0 ? dy : (prev < dy ? prev + 1 : dy), a1 = prev < 0 ? dy : (prev > dy ? prev - 1 : dy);
+      if (a0 > a1) [a0, a1] = [a1, a0];
+      for (let yy = a0; yy <= a1; yy++) bits[c] |= DOT[3 - yy][dx % 2];
+      if (v > peak[c]) peak[c] = v; prev = dy;
+    }
+    for (let c = 0; c < w && c < 64; c++) if (bits[c]) braille(y, x + c, bits[c], G(grad(heat(r, peak[c]))), 1);
+  }
+  function listRows() { let rows = 0; app.now.forEach((r, i) => { if (i === 0 || r.device !== app.now[i - 1].device) rows += i ? 2 : 1; rows++; }); return rows; }
+  function list(y0, x0, w, h) {
+    let y = y0; const sw = 12, bx = x0 + 26; let bw = w - 26 - sw - 3; if (bw < 8) bw = 8;
+    for (let i = 0; i < app.n && y < y0 + h; i++) {
+      const r = app.now[i];
+      if (i === 0 || r.device !== app.now[i - 1].device) {
+        if (i) y++; if (y >= y0 + h) break;
+        const [name, bus] = splitDev(r.device);
+        put(y, x0 + 2, C.ACCENT, 1, name); put(y, x0 + 3 + name.length, C.DIM, 0, bus);
+        const rx = x0 + 4 + name.length + bus.length; if (x0 + w - rx > 0) rep(y, rx, x0 + w - rx, C.RULE, 0, "─");
+        y++; if (y >= y0 + h) break;
+      }
+      const sel = i === app.selected;
+      if (sel) put(y, x0, C.ACCENT, 1, "▌");
+      put(y, x0 + 2, sel ? C.ACCENT : C.TEXT, sel, (r.label + " ".repeat(14)).slice(0, 14));
+      put(y, x0 + 17, G(grad(heat(r, r.temp))), 1, pad(f1(disp(r.temp)), 5));
+      put(y, x0 + 22, C.DIM, 0, unit());
+      bar(y, bx, bw, r, r.temp);
+      spark(y, x0 + w - sw - 1, sw, app.hist[i], r);
+      rowMap[y] = i; y++;
+    }
+  }
+
+  /* history graph */
+  function frame(y, x, h, w) {
+    put(y, x, C.RULE, 0, "╭"); put(y, x + w - 1, C.RULE, 0, "╮"); put(y + h - 1, x, C.RULE, 0, "╰"); put(y + h - 1, x + w - 1, C.RULE, 0, "╯");
+    for (let i = 1; i < w - 1; i++) { put(y, x + i, C.RULE, 0, "─"); put(y + h - 1, x + i, C.RULE, 0, "─"); }
+    for (let i = 1; i < h - 1; i++) { put(y + i, x, C.RULE, 0, "│"); put(y + i, x + w - 1, C.RULE, 0, "│"); }
+  }
+  function graph(y0, x0, w, h) {
+    if (!app.n || w < 30 || h < 9) return;
+    const r = app.now[app.selected], hs = app.hist[app.selected];
+    frame(y0, x0, h, w);
+    const [name, bus] = splitDev(r.device);
+    let tx = x0 + 2; tx += put(y0, tx, C.DIM, 0, " HISTORY  "); tx += put(y0, tx, C.ACCENT, 1, r.label); put(y0, tx, C.DIM, 0, `  ·  ${name} ${bus} `);
+    const ry = y0 + 2; let rx = x0 + 3;
+    rx += put(ry, rx, G(grad(heat(r, r.temp))), 1, f1(disp(r.temp)));
+    rx += 2 + put(ry, rx, C.DIM, 0, unit());
+    const st = stateOf(r);
+    rx += 3 + put(ry, rx, STATE_COL[st], 1, STATE_TXT[st]);
+    if (r.has_high) rx += 3 + put(ry, rx, C.HIGH, 0, `┊ high ${disp(r.high).toFixed(0)}${unit()}`);
+    if (r.has_crit) put(ry, rx, G(grad(1)), 0, `╳ crit ${disp(r.crit).toFixed(0)}${unit()}`);
+    const axw = 7, gy = y0 + 4; let gh = h - 8; const gx = x0 + 2 + axw; let gw = w - 4 - axw;
+    if (gh < 3 || gw < 10) return;
+    const dotsX = gw * 2, dotsY = gh * 4, n = Math.min(hs.len, dotsX);
+    if (n < 1) return;
+    let lo = 1e9, hi = -1e9;
+    for (let i = 0; i < n; i++) { const v = histAt(hs, i); if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (r.has_high && r.high < hi + 12 && r.high > hi) hi = r.high;
+    lo = Math.floor((lo - 2) / 5) * 5; hi = Math.ceil((hi + 2) / 5) * 5; if (hi - lo < 15) hi = lo + 15; hi = lo + Math.ceil((hi - lo) / 15) * 15;
+    const bits = [], cellv = [], top = new Array(gw).fill(gh);
+    for (let rr = 0; rr < gh; rr++) { bits.push(new Array(gw).fill(0)); cellv.push(new Array(gw).fill(-1e9)); }
+    let prev = -1;
+    for (let i = 0; i < n; i++) {
+      const v = histAt(hs, n - 1 - i), dx = dotsX - n + i;
+      let dy = Math.round((v - lo) / (hi - lo) * (dotsY - 1)); if (dy < 0) dy = 0; if (dy >= dotsY) dy = dotsY - 1;
+      let a0 = prev < 0 ? dy : (prev < dy ? prev + 1 : dy), a1 = prev < 0 ? dy : (prev > dy ? prev - 1 : dy);
+      if (a0 > a1) [a0, a1] = [a1, a0];
+      for (let yy = a0; yy <= a1; yy++) { const row = gh - 1 - (yy >> 2), sub = 3 - yy % 4, col = dx >> 1;
+        bits[row][col] |= DOT[sub][dx % 2]; if (v > cellv[row][col]) cellv[row][col] = v; if (row < top[col]) top[col] = row; }
+      prev = dy;
+    }
+    const hiRow = r.has_high && r.high <= hi && r.high >= lo ? gh - 1 - (Math.round((r.high - lo) / (hi - lo) * (dotsY - 1)) >> 2) : -1;
+    for (let rr = 0; rr < gh; rr++) {
+      const vRow = hi - (hi - lo) * (rr + 0.5) / gh;
+      for (let c = 0; c < gw; c++) {
+        if (bits[rr][c]) braille(gy + rr, gx + c, bits[rr][c], G(grad(heat(r, cellv[rr][c]))), 1);
+        else if (rr > top[c] && top[c] < gh) braille(gy + rr, gx + c, (rr + c) % 2 ? 0x41 : 0x14, G(grad(heat(r, vRow))), 1, 1);
+        else if (rr === hiRow) put(gy + rr, gx + c, C.HIGH, 0, "╌", 1);
+      }
+    }
+    for (let k = 0; k <= 3; k++) { const v = hi - (hi - lo) * k / 3, rr = Math.round((gh - 1) * k / 3);
+      put(gy + rr, x0 + 2, C.DIM, 0, pad(disp(v).toFixed(0), 5)); put(gy + rr, x0 + 2 + axw - 1, C.RULE, 0, "┤"); }
+    const step = Math.floor((gh - 1) / 3) || 1;
+    for (let rr = 0; rr < gh; rr++) if (rr % step) put(gy + rr, x0 + 2 + axw - 1, C.RULE, 0, "│");
+    const ay = gy + gh;
+    put(ay, x0 + 2 + axw - 1, C.RULE, 0, "└"); rep(ay, gx, gw, C.RULE, 0, "─");
+    const span = dotsX * app.interval;
+    put(ay + 1, gx, C.DIM, 0, span >= 120 ? `-${(span / 60).toFixed(0)}m` : `-${span.toFixed(0)}s`);
+    put(ay + 1, gx + (gw >> 1) - 2, C.DIM, 0, span >= 120 ? `-${(span / 120).toFixed(0)}m` : `-${(span / 2).toFixed(0)}s`);
+    put(ay + 1, gx + gw - 3, C.DIM, 0, "now");
+    const sy = y0 + h - 2; let sx = x0 + 3;
+    const avg = hs.count ? hs.sum / hs.count : 0;
+    for (const [k, v] of [["MIN", hs.min], ["AVG", avg], ["MAX", hs.max]]) { put(sy, sx, C.DIM, 0, k + " "); put(sy, sx + 4, G(grad(heat(r, v))), 1, pad(f1(disp(v)), 5)); sx += 13; }
+    let back = Math.floor(60 / app.interval); if (back >= hs.len) back = hs.len - 1;
+    if (back > 0) {
+      let a = 0, b = 0; const k = back < 5 ? 1 : 5;
+      for (let i = 0; i < k; i++) { a += histAt(hs, i); b += histAt(hs, back - i); }
+      let pm = (a - b) / k * (60 / (back * app.interval)); if (app.fahrenheit) pm *= 9 / 5;
+      const arrow = pm > 0.5 ? "↗" : pm < -0.5 ? "↘" : "→", col = pm > 0.5 ? G(grad(0.85)) : pm < -0.5 ? G(grad(0.1)) : C.DIM;
+      put(sy, sx, C.DIM, 0, "TREND "); put(sy, sx + 6, col, 1, `${arrow} ${pm >= 0 ? "+" : ""}${pm.toFixed(1)}°/min`);
+    }
+  }
+
+  function draw() {
+    clear();
+    const big = Hc >= 30 && Wc >= 80;
+    let hy = 0;
+    if (big) { const tw = title(1, 2, "THERMO-SCOUT"); put(2, 2 + tw + 3, C.DIM, 0, "v0.4  ·  live hardware temperatures"); hy = 5; }
+    header(hy, !big);
+    rep(hy + 1, 0, Wc, C.RULE, 0, "─");
+    footer(Hc - 1);
+    summary(hy + 2);
+    const top = hy + 4, avail = Hc - 1 - top - 1, need = listRows();
+    if (Wc >= 120) { const lw = Math.floor(Wc * 50 / 100); list(top, 1, lw - 2, avail); graph(top - 1, lw, Wc - lw - 1, avail + 2); }
+    else { let lh = need; if (lh > avail - 10) lh = avail - 10; if (lh < 4) lh = avail; list(top, 1, Wc - 2, lh); if (avail - lh - 1 >= 9) graph(top + lh + 1, 1, Wc - 2, avail - lh); }
+    flush();
+  }
+
+  function measure() {
+    const probe = document.createElement("span"); probe.textContent = "M".repeat(50);
+    pre.appendChild(probe); const cw = probe.getBoundingClientRect().width / 50;
+    probe.remove(); const w = host.clientWidth - 16;
+    Wc = Math.max(60, Math.min(170, Math.floor(w / (cw || 7.8))));
+    const lh = probe.getBoundingClientRect().height || 15; const ph = pre.clientHeight - 18;
+    Hc = Math.max(24, Math.min(80, Math.floor(ph / lh)));
+  }
+  function poll() { push(demoPoll(app.t)); app.t += app.interval; }
+  for (let i = 0; i < 260; i++) poll();
+  let timer = null;
+  function schedule() { clearInterval(timer); timer = setInterval(() => { if (!app.paused) poll(); draw(); }, app.interval * 1000); }
+  const RATES = [0.25, 0.5, 1, 2, 5];
+  function act(k) {
+    if (k === "up") app.selected = (app.selected - 1 + app.n) % app.n;
+    else if (k === "down") app.selected = (app.selected + 1) % app.n;
+    else if (k === "p") app.paused = !app.paused;
+    else if (k === "u") app.fahrenheit = !app.fahrenheit;
+    else if (k === "l") app.logging = !app.logging;
+    else if (k === "r") app.hist.forEach((h, i) => { h.min = h.max = app.now[i].temp; h.sum = app.now[i].temp; h.count = 1; });
+    else if (k === "+" || k === "-") { let i = RATES.indexOf(app.interval); i = k === "+" ? Math.max(0, i - 1) : Math.min(RATES.length - 1, i + 1); app.interval = RATES[i]; schedule(); }
+    draw();
+  }
+  host.addEventListener("keydown", e => {
+    const m = { ArrowUp: "up", ArrowDown: "down", k: "up", j: "down", p: "p", " ": "p", u: "u", l: "l", r: "r", "+": "+", "=": "+", "-": "-" }[e.key];
+    if (m) { e.preventDefault(); act(m); }
+  });
+  pre.addEventListener("click", e => {
+    const lh = pre.getBoundingClientRect().height / Hc, y = Math.floor((e.clientY - pre.getBoundingClientRect().top) / lh);
+    if (rowMap[y] !== undefined) { app.selected = rowMap[y]; draw(); }
+    host.focus({ preventScroll: true });
+  });
+  host.querySelectorAll("[data-key]").forEach(b => b.addEventListener("click", () => act(b.dataset.key)));
+  let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { measure(); draw(); }, 100); });
+  measure(); draw(); schedule();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { measure(); draw(); });
+})();
+</script><script>document.getElementById("thermo").focus({preventScroll:true})</script></body></html>
