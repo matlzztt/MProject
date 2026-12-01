@@ -142,17 +142,28 @@
     a.innerHTML='<b>'+String(i+1).padStart(2,'0')+' / '+(s.dataset.name||'')+'</b><span>'+String(i+1).padStart(2,'0')+' / '+String(NS).padStart(2,'0')+'</span>';
     a.addEventListener('click',e=>{e.preventDefault();go(s)});rail.appendChild(a);return a});
   let tops=[];
+  // Rail geometry comes from CSS (--tab-slim, --tab-last) and is read once per
+  // measure(), at rest - never during a scroll or a hover transition (S2, S2b).
+  const root=document.documentElement;
+  const cssPx=name=>parseFloat(getComputedStyle(root).getPropertyValue(name))||0;
+  let SL=0,LT=0,bodySize='';
+  const sizeKey=r=>Math.round(r.width)+'x'+Math.round(r.height);
   function measure(){
+    SL=cssPx('--tab-slim');LT=cssPx('--tab-last');
     secs.forEach(s=>{s.style.position='relative';s.style.top=''});
     document.body.classList.toggle('stack',on());
     if(!on()){secs.forEach(s=>{s.style.position='';s.style.removeProperty('--c')});tops=secs.map(s=>{let t=0,e=s;while(e){t+=e.offsetTop;e=e.offsetParent}return t});return}
     tops=secs.map(s=>{let t=0,e=s;while(e){t+=e.offsetTop;e=e.offsetParent}return t});
     secs.forEach(s=>{s.style.position='';s.style.top=Math.min(navh(),innerHeight-s.offsetHeight)+'px'});
+    bodySize=sizeKey(document.body.getBoundingClientRect());
     tick();
   }
-  function railH(){return rail.getBoundingClientRect().height}
-  const SL=()=>7,LT=()=>34;
-  function go(s){const i=secs.indexOf(s);if(!on()){scrollTo({top:Math.max(0,tops[i]-navh())});return}scrollTo({top:Math.max(0,tops[i]-navh()-Math.max(0,i-1)*SL()-(i?LT():0)+1)})}
+  // A3: every trigger funnels into one measure() per frame. The ResizeObserver
+  // ignores the body size measure() itself left behind, so measuring cannot
+  // re-trigger itself.
+  let queued=false;
+  function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;measure()})}
+  function go(s){const i=secs.indexOf(s);if(!on()){scrollTo({top:Math.max(0,tops[i]-navh())});return}scrollTo({top:Math.max(0,tops[i]-navh()-Math.max(0,i-1)*SL-(i?LT:0)+1)})}
   function tick(){
     if(!on())return;
     const y=scrollY, nh=navh();
@@ -168,12 +179,12 @@
     });
     tabs.forEach((t,i)=>t&&t.classList.toggle('last',i===last));
   }
-  function railOffset(i){return Math.max(0,i)*SL()+LT()}
+  function railOffset(i){return Math.max(0,i)*SL+LT}
   addEventListener('scroll',tick,{passive:true});
-  addEventListener('resize',measure);
-  addEventListener('load',measure);
-  setTimeout(measure,2600);
-  new ResizeObserver(()=>measure()).observe(document.body);
+  addEventListener('resize',schedule);
+  addEventListener('load',schedule);
+  setTimeout(schedule,2600); // after the 2.4 s intro
+  new ResizeObserver(es=>{if(sizeKey(es[es.length-1].contentRect)!==bodySize)schedule()}).observe(document.body);
   document.querySelectorAll('a[href^="#"]').forEach(a=>{const t=document.getElementById(a.getAttribute('href').slice(1));
     if(t&&secs.includes(t))a.addEventListener('click',e=>{e.preventDefault();go(t)})});
   measure();

@@ -3,6 +3,54 @@
 Versions are built from `src/` with `python build.py`. The folder name and the
 zip are build outputs; the source of truth is git.
 
+## v6 — 2026-12-01 (local, not shipped)
+
+Tier 1: the tab rail has one source of truth, and `measure()` has one way in.
+Nothing visible changes. A section clicked from the rail lands in the same
+place as in v5 (110.1 px for section 5 at 1280 px), and the rail is the same
+55 px.
+
+### Fixed
+
+- **`S2`** — the rail heights live only in `:root` as `--tab-slim` (7px),
+  `--tab-last` (34px) and `--tab-peek` (30px, hover). `site.js` reads the first
+  two at `measure()` time instead of hard-coding `SL()=7`/`LT()=34`. Changing a
+  variable now moves the rail and the scroll targets together. That was proven
+  by setting `--tab-last` to 46px in a throwaway copy, and the layout checks
+  still passed.
+- **`S2a`** — resolved by decision. Hover expands the rail into a menu so the
+  labels can be read, and that state is transient. Scroll targets keep using
+  the resting rail on purpose: if JS read the hover heights, tabs would switch
+  on and off as the pointer crossed the rail. The CSS comment says so.
+- **`S2b`** — `railH()` deleted rather than adopted. It measured the rail live,
+  which during a height transition or a hover returns the wrong number. That is
+  the read-then-write-back pattern behind `A2`/`S3`.
+- **`S2c`** — removed the `@media (max-width:700px)` tab rules. Stack mode is
+  desktop-only, so they could never apply.
+- **`A3`** — `resize`, `load`, the 2.6 s timer and the `ResizeObserver` now
+  call `schedule()`, which runs at most one `measure()` per animation frame.
+  The observer skips the body size `measure()` itself left behind, so
+  measuring cannot trigger itself. The first `measure()` on load still runs
+  synchronously, so there is no unlaid-out first frame.
+
+### Checks
+
+- `rail-geometry` (static) was rewritten. It used to compare JS constants with
+  CSS pixels. Now it requires the three variables, requires the rail rules to
+  use them, requires `site.js` to read them, and fails if `SL`/`LT` come back
+  as literals. It was proven against a literal height in the CSS and against
+  JS that stops reading the variable.
+- **New layout check `rail-target`**: it clicks tab 5 and requires the section
+  to land flush under the resting rail. It was proven against a copy with
+  `.tab.on.last{height:46px}` hard-coded, where the section landed 13px under
+  the rail. It waits for the rail's CSS transitions to finish rather than for
+  a fixed time, because throttled frames otherwise read the rail mid-animation.
+- **New layout check `measure-settles`**: with the page idle, no section may
+  have its style rewritten for 1 s. It guards against a `measure()` ↔
+  `ResizeObserver` loop. The v5 code did not loop in practice either, so this
+  is a guard, not a reproduction.
+- Layout checks: 11, all passing. Static: 10, all passing.
+
 ## v5 — 2026-12-01 (built, not shipped)
 
 The page can now be found and shared.
