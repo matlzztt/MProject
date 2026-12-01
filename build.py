@@ -231,6 +231,10 @@ def run_checks(path: Path, built: bool, label: str) -> None:
                  "checks/known.json with the BUGS.md id if they are known-open")
     n = sum(1 for l in lines if l.strip().startswith(("PASS", "known")))
     log(f"checks  {label}: {n - len(known)} passed, {len(known)} known-open")
+    # A known-open failure that now passes must be closed, or known.json rots.
+    for l in lines:
+        if "now passes" in l:
+            log("        " + l.strip())
 
 
 def verify(out_root: Path) -> None:

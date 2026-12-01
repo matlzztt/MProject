@@ -3,19 +3,48 @@
 Versions are built from `src/` with `python build.py`. The folder name and the
 zip are build outputs; the source of truth is git.
 
-## v4 — 2026-11-30 (built, not shipped)
+## v5 — 2026-12-01 (built, not shipped)
 
-First build from the new spine.
+The page can now be found and shared.
 
-> **Worth shipping.** Production currently serves v3 — `css/site.css` from
-> mvltt.com is byte-identical to this repo's v3 copy — which means `A2` is live:
-> the nav does not stick at all, and the stack geometry degrades after any
-> resize while scrolled. Measured there: `.nav` bounding top `-1502` at
-> scrollY 1500, `body` computed `overflow-y: auto`. v4 fixes it.
->
 > Shipping is manual and happens outside this repository: a correctly-named
 > folder goes into the project's Google Drive folder. `build.py` produces that
 > folder; it cannot deliver it, and nothing here touches the live site.
+
+### Fixed
+
+- **`A7`** — the page has exactly one `<h1>`: "Matheus Vilaverde Lazzarotto,
+  software developer", visually hidden on the cover (new `.sr-only` utility).
+  The visible name is three draggable `.obj` words that `site.js` finds as
+  direct children of `.play`, so they cannot be wrapped in a heading; they are
+  now `aria-hidden` so a screen reader hears the name once.
+- **`A8`** — `<title>` is no longer the single word `mvltt`. Added a meta
+  description (taken from the About lede, so it makes no new claim), a
+  canonical URL, Open Graph tags and `twitter:card`. `img/og.jpg` is a 1200×630
+  share card (50 KB) rendered by `tools/og_card.py`. That script needs Pillow,
+  so it sits outside the stdlib-only build: rerun it and commit the JPEG when
+  the name, role line or portrait changes. It sets text in Segoe UI rather than
+  Petrov, which is a trial licence (`A10`).
+
+### Build
+
+- `build.py check` and `build.py` now pass through the "now passes — close it"
+  notice from `checks/static.py`. Before, the summary line swallowed it, so a
+  known-open finding that got fixed went unreported unless the script was run
+  directly.
+- `checks/known.json` is empty: all 10 static checks pass on source, 11 on the
+  release. The 9 layout checks pass.
+
+## v4 — 2026-11-30 (live)
+
+First build from the new spine. **Live as of 2026-12-01**: mvltt.com carries
+this build's stamp, and its `css/site.css` is byte-identical to this folder's.
+`A2` is fixed in production (`.nav` top `0` at scrollY 1500).
+
+> Before v4, production served v3, so `A2` was live: the nav did not stick
+> at all, and the stack geometry degraded after any resize while scrolled.
+> Measured there: `.nav` bounding top `-1502` at scrollY 1500, `body`
+> computed `overflow-y: auto`.
 
 ### The foundation
 
@@ -190,16 +219,16 @@ If one starts passing, the runner says so and names the `BUGS.md` id to close.
 ### Known, not yet done
 
 - `A7` (no `<h1>`) and `A8` (no description, OG tags or canonical) are recorded
-  in `checks/known.json` and reported on every build.
+  in `checks/known.json` and reported on every build. *(Fixed in v5.)*
 - Tier 1 (the duplicated rail constants) and Tier 2 (content as data) are not
   started. 23 findings remain open; see [BUGS.md](BUGS.md).
 - P/01, P/02 and P/05 are described accurately now, but Legends and the wiki UI
   are still pieces of work that live only here rather than in their own repos.
 
-## v3 — 2026-11-30 (live)
+## v3 — 2026-11-30
 
 Mobile work, `<!doctype>`/`<head>`/`<body>` added, stack mode made desktop-only.
-**Introduced `A2`**, which is what is currently live.
+**Introduced `A2`**, which stayed live until v4 replaced it.
 
 ## v2 — 2026-11-29
 

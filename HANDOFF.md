@@ -1,7 +1,7 @@
 # Handoff — read this first
 
-Written 2026-11-30 at the end of a long session, for whoever picks this up
-next. Everything here was measured, not remembered.
+Written 2026-11-30 at the end of a long session, updated 2026-12-01, for
+whoever picks this up next. Everything here was measured, not remembered.
 
 ---
 
@@ -26,13 +26,13 @@ do not claim a version is live without checking (see *Is it live?* below).
 
 | | |
 |---|---|
-| Live on mvltt.com | **v3** — and it carries `A2`, so the nav does not stick |
-| Built, not shipped | **v4** in `dist/v4 · 2026-11-30/` — fixes `A2`, and much else |
-| Findings | 42 total · **16 fixed in v4** · 23 open · **0 open S1** |
-| Checks | 9 static (in the build) + 9 layout (in a browser), all green |
+| Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` is fixed in production |
+| Built, not shipped | **v5** in `dist/v5 · 2026-12-01/` — fixes `A7`, `A8` (h1, description, OG card) |
+| Findings | 42 total · 16 fixed in v4 · 2 fixed in v5 · **21 open** · **0 open S1** |
+| Checks | 10 static (in the build) + 9 layout (in a browser), all green; `known.json` empty |
 
-**The single most useful thing you can do is get v4 uploaded.** It fixes a
-defect that is live right now. It is a 1.92 MB zip and it is ready.
+v5 is a 1.97 MB zip and ready to upload. Nothing in it is urgent: v4 has no
+live S1. Upload it when convenient.
 
 ---
 
@@ -68,9 +68,15 @@ python build.py serve
 
 `build` runs the static checks before and after it writes and **stops on a new
 failure**. With no `--version` it builds the *next* number, and says so if
-`dist/` already holds one — **v4 is waiting to ship, so rebuild it in place
-with `python build.py --version 4`** rather than creating a v5 beside it. `serve` puts the repo root on `http://127.0.0.1:8800`; the layout
+`dist/` already holds one — **v5 is waiting to ship, so rebuild it in place
+with `python build.py --version 5`** rather than creating a v6 beside it.
+Build from a clean tree: the stamp records the commit, with `+dirty` if there
+are uncommitted changes. `serve` puts the repo root on `http://127.0.0.1:8800`
+(`.claude/launch.json` has it as `serve` for the browser pane); the layout
 checks are at `/checks/layout.html` and take about 15 seconds.
+
+`tools/og_card.py` renders the share card `src/img/og.jpg`. It needs Pillow,
+so it is not part of the build; rerun it if the name, role or portrait changes.
 
 Also: `build.py vendor-gurps` re-copies json2gcs from its own repo and pins the
 commit; `build.py vendor-pyodide` downloads the runtime into `vendor/` (not
@@ -142,33 +148,30 @@ called out in session and withdrawn from the docs.
 
 ## What is worth doing next
 
-1. **Get v4 uploaded.** Everything else is downstream of a live bug being fixed.
+1. **Upload v5** when convenient (`A7`/`A8`; nothing urgent is live).
 2. **Tier 1** — the rail constants are still written twice, in CSS and in JS
    (`S2`, `S2a`, `S2b`, `S2c`). `rail-geometry` guards the drift but does not
    remove it. `railH()` already exists in `site.js` and is never called.
-3. **`A7`/`A8`** — no `<h1>`, no description, no OG tags. Cheap, and the checks
-   already watch for them; they are listed in `checks/known.json`, so fixing
-   them will make the build tell you to close them.
-4. **P/02, the wiki demo.** Proven feasible in `FEASIBILITY.md`: 9.5 MB gzipped
+3. **P/02, the wiki demo.** Proven feasible in `FEASIBILITY.md`: 9.5 MB gzipped
    for real FTS5 over all 28,880 pages, with `search.py` running unmodified in
    Pyodide. Same shape as the P/04 demo, which works.
-5. **Tier 2** — content as data, so a claim with no source cannot build. This is
+4. **Tier 2** — content as data, so a claim with no source cannot build. This is
    the structural fix for the whole `B` series.
 
 ---
 
 ## Loose ends
 
-- **Nothing is committed.** `git status` shows `src/`, `checks/`, `build.py`,
-  `.gitignore` and all five documents as untracked. The repository still has
-  exactly one commit (`739c10b initial state`). This work exists only on disk.
-- `v1 · …`, `v2 · …` and `v3 · … (mobile)` are still in the repo root. They are
-  the historical releases and are safe to drop once v4 is live, but that is the
-  owner's call.
+- The v4 work is committed and pushed (`4a73cc0` on `main`). The v5 changes
+  are not committed yet.
+- `v1 · …`, `v2 · …` and `v3 · … (mobile)` were moved from the repo root into
+  `dist/`, which is gitignored, so git reports their 105 tracked files as
+  deleted. That deletion is unstaged on purpose: dropping them from git is the
+  owner's call, and v4 being live means it is now safe.
 - `vendor/pyodide/` holds 12.2 MB that nothing currently loads. It is gitignored
   and kept so switching back to self-hosting costs no download.
 - Background HTTP servers were left running on ports **8777, 8779, 8780 and
-  8800**. Stopping them was blocked in session; close them from a terminal.
+  8800** at the end of the 2026-11-30 session. On 2026-12-01, 8800 was free.
 - The portraits still have no alpha channel. `A1` is fixed by moving the blend,
   but `mix-blend-mode: multiply` cannot work on the dark slides at all, so a
   proper re-export is still owed.

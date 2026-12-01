@@ -16,28 +16,22 @@ detail for the `S` series is in [ARCHITECTURE.md](ARCHITECTURE.md).
 | **S3** | Minor correctness, polish, or housekeeping. |
 | **S4** | Note. Not a defect; recorded so it is not rediscovered. |
 
-Counts: **42 findings** — 16 fixed in v4, 1 closed (`S11`), 1 accepted
-(`S17`), 1 note (`S15`), **23 open**. **No open S1 remains**: every top-severity
-item was a false claim, and all of them are fixed in v4.
+Counts: **42 findings** — 16 fixed in v4 (live), 2 fixed in v5 (`A7`, `A8`,
+not yet shipped), 1 closed (`S11`), 1 accepted (`S17`), 1 note (`S15`),
+**21 open**. **No open S1 remains**, and since v4 went live none is on the site.
 
-`A7` and `A8` are recorded in `checks/known.json`, so the build reports them
-every run and will tell you when they start passing.
+`checks/known.json` is empty: every static check passes.
 
-**Live-site status (measured 2026-11-30):** mvltt.com serves **v3**.
-`css/site.css` fetched from production is byte-identical to
-`v3 · 2026-11-30 (mobile)/css/site.css` (sha256 `65effe58…`), cached and
-cache-busted alike. So **`A2` is live**: measured on production, `.nav` bounding
-top is `-1502` at scrollY 1500 and `body` computes `overflow-y: auto` — the nav
-does not stick, and the stack geometry degrades after any resize while scrolled.
+**Live-site status (measured 2026-12-01):** mvltt.com serves **v4**. The page
+carries `<meta name="build" content="v4 · 2026-11-30 · 739c10b+dirty">`, and
+`css/site.css` from production is byte-identical to `dist/v4 · 2026-11-30/`
+(sha256 `9f413d62…`). **`A2` is fixed in production**: measured there at scrollY
+1500, `.nav` bounding top is `0` and `body` computes `overflow-y: visible`.
 
-*When or how v3 reached the origin is not known.* An earlier check this session
-returned v2's bytes under a different ETag; that is consistent with a deploy in
-between, but equally with a stale edge copy being served first. The only claim
-the evidence supports is that **what production serves changed, and it is now
-v3**.
+When v4 reached the origin is not known; only that it is what is served now.
 
-**`v4` is built in `dist/` and fixes `A2`. It has not been shipped, and nothing
-in this repository can ship it** — deployment happens only by placing a
+**`v5` is built in `dist/` and fixes `A7` and `A8`. It has not been shipped, and
+nothing in this repository can ship it** — deployment happens only by placing a
 correctly-named folder in the project's Google Drive folder, which is outside
 this machine. See [CHANGELOG.md](CHANGELOG.md).
 
@@ -48,13 +42,13 @@ this machine. See [CHANGELOG.md](CHANGELOG.md).
 | ID | Sev | Area | Finding | Evidence | Status |
 |---|---|---|---|---|---|
 | A1 | S1 | cover, about | Portrait's white background paints a hard rectangle over the ghost wordmark and the logo. `mix-blend-mode:multiply` on the `<img>` is nullified by the stacking context its `.obj` parent creates (`will-change:transform` + inline `transform`). | `css/site.css:157`, `css/site.css:97`, `js/site.js:57`; portraits are VP8 with no alpha. Fix verified live by moving the blend to `.obj`. | **fixed in v4** |
-| A2 | S1 | nav, stack | **v3 regression, now LIVE.** `html{overflow-x:clip}` added in v3 meets `body{overflow-x:hidden}` from v1 → body becomes the scroll container → sticky nav never pins → `navh()` returns a negative mid-scroll → `measure()` writes `top:-1442px` on all 11 sections → the stacked-slides mechanic never runs at all. **production serves v3, so mvltt.com is broken by this now**; v4 fixes it but is unshipped. | `css/site.css:285` + `:38`; `js/site.js:125,137`. Measured at scrollY 1500: v2 nav top `-2`, v3 nav top `-1501`. Live CSS now *has* `overflow-x:clip`; production nav top `-1502`. | **fixed in v4, not yet shipped** |
+| A2 | S1 | nav, stack | **v3 regression, live until v4.** `html{overflow-x:clip}` added in v3 meets `body{overflow-x:hidden}` from v1 → body becomes the scroll container → sticky nav never pins → `navh()` returns a negative mid-scroll → `measure()` writes `top:-1442px` on all 11 sections → the stacked-slides mechanic never runs at all. Production served v3 with this bug until v4 shipped. | `css/site.css:285` + `:38`; `js/site.js:125,137`. Measured at scrollY 1500: v2 nav top `-2`, v3 nav top `-1501`. Live CSS now *has* `overflow-x:clip`; production nav top `-1502`. | **fixed in v4** — live; production nav top `0` at scrollY 1500 (2026-12-01) |
 | A3 | S2 | stack | `ResizeObserver` on `<body>` calls `measure()`, and `measure()` mutates layout → feedback loop. Five separate entry points call it (inline, `load`, `resize`, observer, `setTimeout(…,2600)`). | `js/site.js:159–166` | open |
 | A4 | S2 | router | Apps open with `history.replaceState`, so the Back button leaves the site instead of closing the app. On mobile this loses the visitor. Section links `preventDefault()` without updating the URL, so `#work`, `#p3`, `#contact` are not linkable. | `js/site.js:35,164` | open |
 | A5 | S2 | a11y | `role="dialog" aria-modal="true"` with no focus trap and no `inert` on the page behind. Tab walks out of the covered dialog. | `index.html` `.appview`; `js/site.js:20–26` | open |
 | A6 | S3 | dead code | `decode()` base64-decodes an element that does not exist. Nothing calls it. | `js/site.js:16` | open |
-| A7 | S2 | a11y, SEO | No `<h1>` on the page. Project names are `<h3>` in the index and `<h2>` on their own slides, so the outline runs backwards. | `document.querySelectorAll('h1').length === 0` | open |
-| A8 | S2 | SEO, sharing | No meta description, no Open Graph tags, no canonical. `<title>` is the single word `mvltt`. Previews as a bare URL when sent to anyone. | `index.html` `<head>` | open |
+| A7 | S2 | a11y, SEO | No `<h1>` on the page. Project names are `<h3>` in the index and `<h2>` on their own slides, so the outline runs backwards. | `document.querySelectorAll('h1').length === 0` | **fixed in v5, not yet shipped** — a visually hidden `<h1>` on the cover names the page; the three draggable name words are `aria-hidden`, since they must stay direct children of `.play` |
+| A8 | S2 | SEO, sharing | No meta description, no Open Graph tags, no canonical. `<title>` is the single word `mvltt`. Previews as a bare URL when sent to anyone. | `index.html` `<head>` | **fixed in v5, not yet shipped** — real `<title>`, description (the About lede), canonical, Open Graph and `twitter:card`; `img/og.jpg` is a 1200×630 card rendered by `tools/og_card.py` |
 | A9 | S2 | perf | All 12 images eager, none with `width`/`height` or `srcset`, served at ~2.6× displayed width. All 8 Petrov weights fetched on first paint, every one `font-display:block`. 2.4 s intro replays on every visit. | network log; `css/site.css:1–8` | open |
 | A9a | S3 | perf | `font-weight:500` is used but never declared in any `@font-face` → synthesised or snapped to 400. | `.sl-top b`, `.tab b`, `.cols h4` | open |
 | A9b | S3 | perf | `index.html` preconnects `fonts.googleapis.com` but not `fonts.gstatic.com`, where the bytes actually come from. | `index.html` `<head>` | open |
@@ -64,20 +58,20 @@ this machine. See [CHANGELOG.md](CHANGELOG.md).
 
 | ID | Sev | Area | Finding | Evidence | Status |
 |---|---|---|---|---|---|
-| B1 | S1 | P/05 copy | "v0.4 adds a full-screen dashboard with live graphs." There is no v0.4 — the README's history stops at 0.3.0, the only tag is v1.0.0 (Jul 2024), and the dashboard **and** the graphs are the two open items on that README's own To-do list. | `matlzztt/thermo-scout` README + tags | **fixed in v4, not yet shipped** — rewritten to v1.0.0 (2024), TUI and graphs named as open to-dos |
-| B2 | S1 | P/05 copy, app | "the curses dashboard ported to the browser, fed by the app's own demo sensor generator." There is no `ui.c` in the repo and no demo generator. The app's own source comment repeats the claim. Demo data reports an AMD GPU; the machine has Intel UHD. | repo root is `ts.c sensor.c/h logger.c/h Makefile COPYING README.md log/`; `apps/thermo/index.html` header comment | **fixed in v4, not yet shipped** — relabelled "interface mock-up", `v0.4` and "live hardware temperatures" gone from the app, source comment corrected |
-| B3 | S1 | P/01 copy | "Opens **the real** Legends Codex front end." That repo has no front end — it is a parser, a query layer and an MCP server. | `matlzztt/df-legends-interpreter` file list | **fixed in v4, not yet shipped** — now "a front end I built over this database", stated as not living in that repo |
-| B4 | S1 | P/02 copy | "Opens **the real** web UI with a search index built by the project's own Python engine." No web UI exists in the repo; `shim.js` reimplements ranking in JavaScript; corpus is 49 pages under a headline reading 28,880. | `apps/wiki/shim.js`; `data.js` → `"pages_indexed":"49"` | **fixed in v4, not yet shipped** — note says 49-page sample and a JavaScript stand-in for the FTS5 query layer |
-| B4a | S1 | wiki app | "Advanced FTS5 — pass the query to FTS5 verbatim: NEAR(), OR, column filters." There is no FTS5 in the browser; the flag's only effect is to drop `and/or/not/near` as stopwords. | `apps/wiki/index.html`, `shim.js` `STOP` | **fixed in v4, not yet shipped** — relabelled "Drop boolean words" with a tooltip saying the demo has no FTS5 |
+| B1 | S1 | P/05 copy | "v0.4 adds a full-screen dashboard with live graphs." There is no v0.4 — the README's history stops at 0.3.0, the only tag is v1.0.0 (Jul 2024), and the dashboard **and** the graphs are the two open items on that README's own To-do list. | `matlzztt/thermo-scout` README + tags | **fixed in v4** — rewritten to v1.0.0 (2024), TUI and graphs named as open to-dos |
+| B2 | S1 | P/05 copy, app | "the curses dashboard ported to the browser, fed by the app's own demo sensor generator." There is no `ui.c` in the repo and no demo generator. The app's own source comment repeats the claim. Demo data reports an AMD GPU; the machine has Intel UHD. | repo root is `ts.c sensor.c/h logger.c/h Makefile COPYING README.md log/`; `apps/thermo/index.html` header comment | **fixed in v4** — relabelled "interface mock-up", `v0.4` and "live hardware temperatures" gone from the app, source comment corrected |
+| B3 | S1 | P/01 copy | "Opens **the real** Legends Codex front end." That repo has no front end — it is a parser, a query layer and an MCP server. | `matlzztt/df-legends-interpreter` file list | **fixed in v4** — now "a front end I built over this database", stated as not living in that repo |
+| B4 | S1 | P/02 copy | "Opens **the real** web UI with a search index built by the project's own Python engine." No web UI exists in the repo; `shim.js` reimplements ranking in JavaScript; corpus is 49 pages under a headline reading 28,880. | `apps/wiki/shim.js`; `data.js` → `"pages_indexed":"49"` | **fixed in v4** — note says 49-page sample and a JavaScript stand-in for the FTS5 query layer |
+| B4a | S1 | wiki app | "Advanced FTS5 — pass the query to FTS5 verbatim: NEAR(), OR, column filters." There is no FTS5 in the browser; the flag's only effect is to drop `and/or/not/near` as stopwords. | `apps/wiki/index.html`, `shim.js` `STOP` | **fixed in v4** — relabelled "Drop boolean words" with a tooltip saying the demo has no FTS5 |
 | B5 | S1 | app chrome | Green **Live** dot is hard-coded for every app. Nothing is live. Sits next to the words "live hardware temperatures". | `css/site.css:252`; `index.html` `.av-bar` | **fixed in v4** — per-app badge: Sample world / Demo corpus / Mock-up / Real package |
-| B6 | S3 | P/03 copy | "8,424 GURPS chunks fused through reciprocal rank fusion." BM25 and dense are fused by a swept alpha (0.2/0.8); RRF fuses across query *rephrasings*. The diagram also attaches "errata" — a V5-only correction layer — to the GURPS side. | `GOTProject/DATABASE.md:30,234` | **fixed in v4, not yet shipped** — diagram now shows the 0.8/0.2 blend; caption separates it from RRF-across-rephrasings and keeps errata on the V5 side |
-| B7 | S3 | P/03 copy | The slide carrying the site's largest numbers is the only one with no repository link. `matlzztt/dm-project` and `matlzztt/got-project` are both public. | `index.html` §06 | **fixed in v4, not yet shipped** — both repos linked, and the slide now shows the held-out eval table including the 0% paraphrase row |
+| B6 | S3 | P/03 copy | "8,424 GURPS chunks fused through reciprocal rank fusion." BM25 and dense are fused by a swept alpha (0.2/0.8); RRF fuses across query *rephrasings*. The diagram also attaches "errata" — a V5-only correction layer — to the GURPS side. | `GOTProject/DATABASE.md:30,234` | **fixed in v4** — diagram now shows the 0.8/0.2 blend; caption separates it from RRF-across-rephrasings and keeps errata on the V5 side |
+| B7 | S3 | P/03 copy | The slide carrying the site's largest numbers is the only one with no repository link. `matlzztt/dm-project` and `matlzztt/got-project` are both public. | `index.html` §06 | **fixed in v4** — both repos linked, and the slide now shows the held-out eval table including the 0% paraphrase row |
 
 ## S — Structure and foundation
 
 | ID | Sev | Area | Finding | Evidence | Status |
 |---|---|---|---|---|---|
-| S1 | S2 | build | No build step. A version is a full copy of the site, so a 3-line CSS change ships 2.4 MB of unchanged binaries. 30 of 34 files are byte-identical across all three versions; 62% of 7.15 MB is duplication. Only 4 files have ever changed. | hash census across `v1`/`v2`/`v3` | **fixed in v4** — `src/` + `build.py`; v1-v3 still on disk, droppable once v4 is live |
+| S1 | S2 | build | No build step. A version is a full copy of the site, so a 3-line CSS change ships 2.4 MB of unchanged binaries. 30 of 34 files are byte-identical across all three versions; 62% of 7.15 MB is duplication. Only 4 files have ever changed. | hash census across `v1`/`v2`/`v3` | **fixed in v4** — `src/` + `build.py`; v1–v3 moved into `dist/` (gitignored); removing them from git is the owner's call |
 | S2 | S2 | css↔js | The tab rail's geometry is defined twice, in two languages, with no link. `SL()=7` ↔ `.tab.on{height:7px}`, `LT()=34` ↔ `.tab.on.last{height:34px}`. `--navh:56px` exists but JS re-measures it from the DOM instead. | `js/site.js:141`, `css/site.css:283,286,25` | open |
 | S2a | S3 | css↔js | `.tabs:hover .tab.on{height:30px}` has no counterpart in `railOffset()`, so hovering the rail desynchronises every scroll target. | `css/site.css:287` vs `js/site.js:158` | open |
 | S2b | S3 | dead code | `railH()` measures the rail's real height and is never called — the correct approach, started and abandoned. | `js/site.js:140` | open |
