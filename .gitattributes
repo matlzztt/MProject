@@ -1,0 +1,4 @@
+# Vendored code and data are copies of other projects' files, pinned by hash
+# and described on the site as "unmodified". Git must not rewrite their line
+# endings on checkout (core.autocrlf), or the copies stop being byte-identical.
+src/apps/*/vendor/** -text

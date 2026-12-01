@@ -1,0 +1,7 @@
+{
+ "codex_repo": "legends-codex",
+ "codex_commit": "df0fd82",
+ "vendored": "2026-12-01",
+ "query_layer_commit": "31db739",
+ "world_sha256_gzip": "e3dade14554d106dcc32c2002282df25054d06bb5e96ebf9da48282f4e7afedc"
+}

@@ -13,6 +13,7 @@ nomenclature is an *output* of the build rather than the layout you work in.
     python build.py verify-claims       re-check every claim against its source
     python build.py vendor-gurps        copy json2gcs out of its own repo
     python build.py vendor-wiki         copy df-wiki-search + a trimmed index
+    python build.py vendor-legends      copy the Legends Codex (its own repo)
     python build.py vendor-pyodide      download the Pyodide runtime
 
 Stdlib only, on purpose: the site has no dependencies and neither does this.
@@ -50,6 +51,15 @@ GURPS_REPO = Path(os.environ.get("JSON2GCS_REPO", r"C:\GURPS Sheet Migrator"))
 
 # Where df-wiki-search lives, with its built index. Override with DF_WIKI_REPO.
 WIKI_REPO = Path(os.environ.get("DF_WIKI_REPO", r"C:\DFProject\wiki"))
+
+# The Legends Codex: its own repository, which vendors df-legends-interpreter's
+# query layer and a real world. Override with LEGENDS_CODEX_REPO.
+CODEX_REPO = Path(os.environ.get("LEGENDS_CODEX_REPO", r"C:\DFProject\legends-codex"))
+
+# The portfolio already ships these files; the Codex links them instead of
+# inlining its own copies (S5: they were 335 KB of byte-identical base64).
+CODEX_FONTS = [(100, "Thin"), (200, "ExtraLight"), (400, "Regular"),
+               (600, "SemiBold"), (700, "Bold"), (900, "Black")]
 
 # Pyodide: pinned, because "latest" is not a version.
 PYODIDE_VERSION = "0.28.0"
@@ -518,6 +528,50 @@ def vendor_wiki() -> None:
     log(f"        -> {dest.relative_to(ROOT)}")
 
 
+def vendor_legends() -> None:
+    """Copy the Legends Codex's web/ folder into src/apps/legends/.
+
+    The Codex is its own project (HANDOFF: "Legends is a product"). Its web/
+    folder already holds df-legends-interpreter's legends_query.py, unmodified
+    and pinned, and the world database built by its tools/build_world.py. This
+    copies it as it is, records the Codex commit, and swaps its empty
+    fonts.css for one that points at the portfolio's own font files.
+    """
+    import json as _json
+
+    web = CODEX_REPO / "web"
+    man = web / "vendor" / "manifest.json"
+    if not man.is_file():
+        sys.exit(f"{man} not found\n"
+                 f"build the world first: python tools/build_world.py (in {CODEX_REPO})")
+
+    dest = SRC / "apps" / "legends"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(web, dest, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+
+    faces = "".join(
+        f"@font-face{{font-family:'Petrov Sans';font-weight:{w};font-display:swap;"
+        f"src:url(../../fonts/PetrovSans-Trial-{n}.woff2) format('woff2')}}\n"
+        for w, n in CODEX_FONTS)
+    (dest / "fonts.css").write_text(
+        "/* Written by build.py vendor-legends: the portfolio's own font files. */\n" + faces,
+        encoding="utf-8")
+
+    rev = git_rev(CODEX_REPO, ("web", "tools"))
+    data = _json.loads(man.read_text(encoding="utf-8"))
+    (dest / "SOURCE.json").write_text(_json.dumps({
+        "codex_repo": "legends-codex", "codex_commit": rev,
+        "vendored": dt.date.today().isoformat(),
+        "query_layer_commit": data["query_layer"]["commit"],
+        "world_sha256_gzip": data["world"]["sha256_gzip"],
+    }, indent=1), encoding="utf-8")
+    size = sum(f.stat().st_size for f in dest.rglob("*") if f.is_file())
+    log(f"vendored Legends Codex @ {rev}: legends_query.py @ {data['query_layer']['commit']}, "
+        f"world {data['world']['bytes_gzip']/1e6:.1f} MB gzip, {size/1e6:.1f} MB in all")
+    log(f"        -> {dest.relative_to(ROOT)}")
+
+
 def vendor_pyodide() -> None:
     """Download the pinned Pyodide runtime into vendor/ (outside src/).
 
@@ -572,7 +626,7 @@ def main() -> None:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", nargs="?", default="build",
                    choices=["build", "check", "verify-claims", "serve", "vendor-gurps",
-                            "vendor-wiki", "vendor-pyodide"])
+                            "vendor-wiki", "vendor-legends", "vendor-pyodide"])
     p.add_argument("--version", type=int, help="version number (default: next)")
     p.add_argument("--label", help='parenthesised label, e.g. "mobile"')
     p.add_argument("--dry-run", action="store_true")
@@ -591,6 +645,8 @@ def main() -> None:
         serve()
     elif a.command == "vendor-gurps":
         vendor_gurps()
+    elif a.command == "vendor-legends":
+        vendor_legends()
     elif a.command == "vendor-wiki":
         vendor_wiki()
     elif a.command == "vendor-pyodide":

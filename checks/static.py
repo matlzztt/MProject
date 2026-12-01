@@ -42,6 +42,9 @@ BANNED = {
     # label is true again and is no longer listed.
     "Drop boolean words": "B4a - the stand-in label; the toggle now really passes FTS5 syntax",
     "JavaScript stand-in": "B4 - the wiki demo now runs the project's own search.py",
+    "unit-tested query layer": "B9 - df-legends-interpreter has no tests; its README overstates it",
+    "generated sample world": "B3 - since v9 the Codex runs on a real world through legends_query.py",
+    "stands in for the SQLite build": "B3 - the Codex's invented world is gone",
     '28,880</strong><span class="mono">Wiki pages searchable':
         "B8 - 9,128 pages are in the FTS index; 28,880 is the dump, redirects and talk pages included",
     "ported from its curses UI": "B2 - there is no ui.c upstream",
@@ -159,6 +162,40 @@ def vendored_package_is_complete(base: Path) -> None:
     missing += ["samples/" + s for s in data["samples"] if not (samples / s).is_file()]
     check("vendor-complete", not missing,
           f"{len(missing)} file(s) in the manifest are not on disk: {missing[:4]}")
+
+
+def legends_engine_is_vendored(base: Path) -> None:
+    """[B3, S5] The Codex runs df-legends-interpreter's own legends_query.py over
+    a real world. Both must be on disk, the world must be the bytes its manifest
+    pinned, the invented world must not come back, and the fonts must be links
+    to the portfolio's files, not inlined copies."""
+    import hashlib
+    app = base / "apps" / "legends"
+    man = app / "vendor" / "manifest.json"
+    if not man.is_file():
+        return check("legends-engine", False, "apps/legends/vendor/manifest.json missing - run build.py vendor-legends")
+    data = json.loads(man.read_text(encoding="utf-8"))
+    problems = []
+    q = app / "vendor" / data["query_layer"]["file"]
+    if not q.is_file():
+        problems.append("legends_query.py missing")
+    elif hashlib.sha256(q.read_bytes()).hexdigest() != data["query_layer"]["sha256"]:
+        problems.append("legends_query.py is not the file the manifest pinned")
+    w = app / "vendor" / data["world"]["file"]
+    if not w.is_file():
+        problems.append("world.db.gz missing")
+    elif hashlib.sha256(w.read_bytes()).hexdigest() != data["world"]["sha256_gzip"]:
+        problems.append("world.db.gz does not match the manifest's sha256")
+    page = read(base, "apps/legends/index.html")
+    if "bridge.js" not in page:
+        problems.append("index.html does not load bridge.js")
+    for f in ("index.html", "codex.css", "fonts.css"):
+        if (app / f).is_file() and "base64," in read(base, f"apps/legends/{f}"):
+            problems.append(f"{f} inlines base64 data again (S5)")
+    js = read(base, "apps/legends/codex.js") if (app / "codex.js").is_file() else ""
+    if "rnd()" in js or "seed^=" in js:
+        problems.append("codex.js generates data again")
+    check("legends-engine", not problems, "; ".join(problems))
 
 
 def claims_are_sourced(base: Path) -> None:
@@ -284,6 +321,7 @@ def main() -> int:
     body_is_not_a_scroll_container(base)
     rail_geometry_agrees(base)
     wiki_engine_is_vendored(base)
+    legends_engine_is_vendored(base)
     claims_are_sourced(base)
     app_registry_agrees(base)
     vendored_package_is_complete(base)
