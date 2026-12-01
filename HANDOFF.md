@@ -27,12 +27,14 @@ do not claim a version is live without checking (see *Is it live?* below).
 | | |
 |---|---|
 | Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` is fixed in production |
-| Built, not shipped | **v5** in `dist/v5 · 2026-12-01/` — fixes `A7`, `A8` (h1, description, OG card) |
-| Findings | 42 total · 16 fixed in v4 · 2 fixed in v5 · **21 open** · **0 open S1** |
-| Checks | 10 static (in the build) + 9 layout (in a browser), all green; `known.json` empty |
+| Merged, not shipped | **v5** — fixes `A7`, `A8` (h1, description, OG card) |
+| Local, not shipped | **v6** in `dist/v6 · 2026-12-01/` — Tier 1: rail geometry single-sourced, `measure()` coalesced (`A3`, `S2`–`S2c`) |
+| Findings | 42 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · **16 open** · **0 open S1** |
+| Checks | 10 static (in the build) + 11 layout (in a browser), all green; `known.json` empty |
 
-v5 is a 1.97 MB zip and ready to upload. Nothing in it is urgent: v4 has no
-live S1. Upload it when convenient.
+**Work is local-only for now.** The owner cannot upload to the Drive folder at
+the moment, so new versions are built and tested locally until they say
+otherwise. v4 is live and has no S1, so nothing is urgent.
 
 ---
 
@@ -68,8 +70,9 @@ python build.py serve
 
 `build` runs the static checks before and after it writes and **stops on a new
 failure**. With no `--version` it builds the *next* number, and says so if
-`dist/` already holds one — **v5 is waiting to ship, so rebuild it in place
-with `python build.py --version 5`** rather than creating a v6 beside it.
+`dist/` already holds one. Nothing has shipped since v4, so while working
+locally **rebuild the newest version in place (`python build.py --version 6`)**
+rather than starting a new number for every change.
 Build from a clean tree: the stamp records the commit, with `+dirty` if there
 are uncommitted changes. `serve` puts the repo root on `http://127.0.0.1:8800`
 (`.claude/launch.json` has it as `serve` for the browser pane); the layout
@@ -125,7 +128,7 @@ called out in session and withdrawn from the docs.
 
 - **`overflow-x: hidden` vs `clip` on `body`.** `hidden` makes body the scroll
   container and silently kills every `position:sticky` child. That *is* `A2`,
-  the bug currently live. `clip` contains overflow without doing that. Never
+  the bug v3 shipped. `clip` contains overflow without doing that. Never
   swap one for the other (`S18`).
 - **`vendor/` in `.gitignore` must keep its leading slash.** A bare `vendor/`
   also matches `src/apps/gurps/vendor/`, which holds the json2gcs package — a
@@ -139,6 +142,12 @@ called out in session and withdrawn from the docs.
 - **Folder names contain `·` (U+00B7)** and spaces. Quote paths. Bash mangles
   the character when passing argv to Windows Python — glob inside Python
   instead of passing the path in.
+- **A hidden browser pane throttles frames.** `requestAnimationFrame`, smooth
+  scrolling and CSS transitions stall or crawl while the pane is hidden, so
+  layout checks fail in ways the code does not. `measure()` is rAF-scheduled
+  since v6. The layout checks now wait on frames and on finished transitions
+  rather than fixed delays, but if they fail oddly, show the pane and rerun
+  before debugging.
 - **The browser pane caches hard.** Verifying a change through an already-open
   iframe can read the previous build. Navigate with a cache-busting query.
 - **`git ls-files` quotes paths with non-ASCII**, so `grep '\.zip$'` misses
@@ -148,22 +157,19 @@ called out in session and withdrawn from the docs.
 
 ## What is worth doing next
 
-1. **Upload v5** when convenient (`A7`/`A8`; nothing urgent is live).
-2. **Tier 1** — the rail constants are still written twice, in CSS and in JS
-   (`S2`, `S2a`, `S2b`, `S2c`). `rail-geometry` guards the drift but does not
-   remove it. `railH()` already exists in `site.js` and is never called.
-3. **P/02, the wiki demo.** Proven feasible in `FEASIBILITY.md`: 9.5 MB gzipped
+1. **Upload v5/v6** once the owner can (nothing urgent is live).
+2. **P/02, the wiki demo.** Proven feasible in `FEASIBILITY.md`: 9.5 MB gzipped
    for real FTS5 over all 28,880 pages, with `search.py` running unmodified in
    Pyodide. Same shape as the P/04 demo, which works.
-4. **Tier 2** — content as data, so a claim with no source cannot build. This is
+3. **Tier 2** — content as data, so a claim with no source cannot build. This is
    the structural fix for the whole `B` series.
 
 ---
 
 ## Loose ends
 
-- The v4 work is committed and pushed (`4a73cc0` on `main`). The v5 changes
-  are not committed yet.
+- v4 and v5 are on `main` (v5 merged as `628aa66`). Tier 1 (v6) is on branch
+  `tier1-rail`.
 - `v1 · …`, `v2 · …` and `v3 · … (mobile)` were moved from the repo root into
   `dist/`, which is gitignored, so git reports their 105 tracked files as
   deleted. That deletion is unstaged on purpose: dropping them from git is the

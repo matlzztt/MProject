@@ -201,6 +201,57 @@
          : 'all offsets within range'));
     }
 
+    // --- A3: measure() settles --------------------------------------------
+    // The ResizeObserver on <body> must not keep re-running measure() off its
+    // own writes. With the page at rest, no section's style may change.
+    {
+      // Let any measure() already queued for the next frame land first: the
+      // scrolled resize above schedules one, and a throttled frame can run it late.
+      await new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(r)));
+      let writes = 0;
+      const mo = new win.MutationObserver((rs) => { writes += rs.length; });
+      secs.forEach((s) => mo.observe(s, { attributes: true, attributeFilter: ['style'] }));
+      await wait(1000);
+      mo.disconnect();
+      (writes === 0 ? ok : bad)('measure-settles',
+        'A3 - at rest, nothing may keep rewriting section styles (measure() feeding its own ResizeObserver)',
+        writes + ' style write(s) in 1 s of idle');
+    }
+
+    // --- S2: the rail and the scroll target agree --------------------------
+    // Clicking a tab scrolls so the section lands flush under the resting rail.
+    // JS computes that from --tab-slim/--tab-last; CSS draws the rail from the
+    // same properties. If they ever disagree, the section lands under or below it.
+    if (stacked) {
+      const rail = doc.getElementById('tabs');
+      const i = Math.min(4, rail.children.length - 1);
+      const y0 = win.scrollY;
+      rail.children[i].click();
+      // Smooth scroll, then the .35 s height transition. Wait until the page has
+      // moved and then both have stopped, not a fixed time: when frames are
+      // throttled a fixed wait reads the rail mid-animation.
+      let prev = '', still = 0;
+      for (let t = 0; t < 10000 && still < 3; t += 150) {
+        await wait(150);
+        if (Math.abs(win.scrollY - y0) < 50) continue;
+        const now = win.scrollY.toFixed(1) + '/' + rail.getBoundingClientRect().bottom.toFixed(1);
+        still = now === prev ? still + 1 : 0;
+        prev = now;
+      }
+      // A stalled frame looks "still" too, so also wait for the rail's height
+      // transitions to report finished.
+      await Promise.all(rail.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {})));
+      await new Promise((r) => win.requestAnimationFrame(() => win.requestAnimationFrame(r)));
+      const railBottom = rail.getBoundingClientRect().bottom;
+      const secTop = secs[i].getBoundingClientRect().top;
+      (near(secTop, railBottom - 1, 3) ? ok : bad)('rail-target',
+        'S2 - a clicked tab must land its section flush under the resting rail',
+        'section ' + (i + 1) + ' top ' + secTop.toFixed(1) + 'px, rail bottom ' +
+        railBottom.toFixed(1) + 'px (want top = bottom - 1)');
+    } else {
+      skip('rail-target', 'S2 - the rail only exists in stack mode', 'body has no .stack class');
+    }
+
     // --- nothing threw ----------------------------------------------------
     (win.__checkErrors && win.__checkErrors.length
       ? bad : ok)('no-page-errors',

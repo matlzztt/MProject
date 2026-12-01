@@ -86,27 +86,26 @@ def body_is_not_a_scroll_container(base: Path) -> None:
 
 
 def rail_geometry_agrees(base: Path) -> None:
-    """[S2] The tab rail's heights live in CSS and in JS. They must match."""
+    """[S2] The tab rail's heights are defined once, as CSS custom properties,
+    and site.js reads them. No pixel height may be written in JS or as a
+    literal on the rail rules, or the two copies can drift again (S2a)."""
     css = read(base, "css/site.css")
     js = read(base, "js/site.js")
-    # base rules only - drop @media blocks and the :hover variants
-    flat = re.sub(r"@media[^{]*\{(?:[^{}]|\{[^}]*\})*\}", "", css)
-    flat = "\n".join(l for l in flat.split("\n") if ":hover" not in l)
-
-    def css_px(selector: str) -> int | None:
-        m = re.search(re.escape(selector) + r"\{[^}]*height:(\d+)px", flat)
-        return int(m.group(1)) if m else None
-
-    m = re.search(r"const SL=\(\)=>(\d+),\s*LT=\(\)=>(\d+)", js)
-    if not m:
-        return check("rail-geometry", False, "SL/LT not found in site.js")
-    sl, lt = int(m.group(1)), int(m.group(2))
-    c_sl, c_lt = css_px(".tab.on"), css_px(".tab.on.last")
     problems = []
-    if c_sl != sl:
-        problems.append(f"SL()={sl} but .tab.on height={c_sl}px")
-    if c_lt != lt:
-        problems.append(f"LT()={lt} but .tab.on.last height={c_lt}px")
+    for var in ("--tab-slim", "--tab-last", "--tab-peek"):
+        if not re.search(re.escape(var) + r":\s*\d+(?:\.\d+)?px", css):
+            problems.append(f"{var} is not defined in px in site.css")
+    uses = {".tab.on{": "--tab-slim", ".tab.on.last{": "--tab-last",
+            ".tabs:hover .tab.on{": "--tab-peek"}
+    for sel, var in uses.items():
+        m = re.search(re.escape(sel) + r"[^}]*height:([^;}]+)", css)
+        if not m or m.group(1).strip() != f"var({var})":
+            problems.append(f"{sel[:-1]} height is not var({var})")
+    for var in ("--tab-slim", "--tab-last"):
+        if f"'{var}'" not in js:
+            problems.append(f"site.js does not read {var}")
+    if re.search(r"const SL=\(\)=>\d|LT=\(\)=>\d", js):
+        problems.append("site.js hard-codes SL/LT again")
     check("rail-geometry", not problems, "; ".join(problems))
 
 
