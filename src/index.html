@@ -68,7 +68,7 @@
     <p class="lede">Software developer focused on <b>end-to-end development</b>: from raw dumps to normalized databases, search indexes, MCP servers and the interface on top. Looking for new technical challenges, with a real interest in <b>personal data ownership</b>.</p>
     <div class="stats">
       <div><strong>46</strong><span class="mono">Rulebooks indexed</span></div>
-      <div><strong>28,880</strong><span class="mono">Wiki pages searchable</span></div>
+      <div><strong>9,128</strong><span class="mono">Wiki pages searchable</span></div>
       <div><strong>13,165</strong><span class="mono">Embedding vectors</span></div>
       <div><strong>100%</strong><span class="mono">Top-1, terms by name</span></div>
     </div>
@@ -139,7 +139,7 @@
       <div class="demo-bar"><i></i><i></i><i></i><span class="mono">DF Wiki Search</span><span class="open mono">Open the app →</span></div>
       <div class="app-poster"><img src="img/wiki1.webp" alt="DF Wiki Search landing page"></div>
     </a>
-    <p class="demo-note mono">Opens a web UI I built for this index — the repository itself is a Python library and an MCP server, with no browser front end. The demo searches a <b>49-page sample</b>, not the 28,880 above, and ranks it with a JavaScript stand-in for the SQLite FTS5 query layer. Try “steel” or “magma pump”.</p>
+    <p class="demo-note mono">Opens a web UI I built for this index — the repository itself is a Python library and an MCP server, with no browser front end. Behind it is the project's own <b>search.py</b>, unmodified, on CPython compiled to WebAssembly, querying its real FTS5 index: all <b>9,128</b> searchable pages (the rest of the 28,880 are redirects, talk and file pages). Full text is bundled for the current game only. First open downloads about 19&nbsp;MB. Try “magma pump” or “strange mood”.</p>
   </div>
 </section>
 

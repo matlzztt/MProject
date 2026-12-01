@@ -103,6 +103,20 @@ article bodies on demand, or ship 23 MB and have everything offline.
 
 ---
 
+> ### Corrected 2026-12-01, while building P/02 — read before using the numbers above
+> - **The index covers 9,128 pages, not 28,880.** 28,880 is every page in the
+>   dump; `schema.INDEXABLE_PREDICATE` keeps redirects, talk, user, file and
+>   template pages, empty pages and `/raw` shells out of FTS5. `build_meta`'s
+>   `pages_indexed` counts rows ingested, which is where 28,880 came from (`B8`).
+> - **Search-only loses every snippet.** `articles_fts` is external-content, so
+>   `snippet()` reads `articles.body_text`; blank it and results are bare
+>   titles. Reading an article needs the text too.
+> - **Re-measured sizes** (gzipped): search-only 10.2 MB, every body 24.5 MB,
+>   **text for Main/DF2014/Masterwork plus their links and categories 13.7 MB**
+>   — what v7 ships. The 9.5 MB / 23.3 MB figures above were from builds that
+>   also dropped other tables.
+> - **Measured boot:** about 8 s cold on localhost, about 3 s warm.
+
 ## Verdict per project
 
 ### P/02 — DF Wiki Search · **feasible, and the highest-value one**
