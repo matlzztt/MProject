@@ -237,6 +237,13 @@ file proving it. A claim with no source does not build.
 Resolves `S6`, `S7`, and turns the `B` series from a thing a person has to
 notice into a thing the build refuses.
 
+> **Done in v8 (2026-12-01), by annotation rather than generation.** The slides
+> are not one shape (P/03's flow and eval table, P/04's playground), so
+> `index.html` stays hand-written and each claim carries `data-claim`;
+> `content/claims.json` holds its text, source and runnable verify steps. Same
+> guarantee: a claim with no source, or whose source disagrees, does not build.
+> See `checks/claims.py`.
+
 ### Tier 3 — a floor of about five checks
 
 Not a test framework. One headless page script, roughly 100 lines, run by

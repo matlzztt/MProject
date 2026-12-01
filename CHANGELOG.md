@@ -3,6 +3,75 @@
 Versions are built from `src/` with `python build.py`. The folder name and the
 zip are build outputs; the source of truth is git.
 
+## v8 — 2026-12-01 (local, not shipped)
+
+Tier 2: every claim on the page has a source, and the build re-checks it. Nothing
+on the page looks different.
+
+### How it works
+
+- **49 claims are annotated.** The About stats, the project descriptors, and
+  every subtitle, chip row, bullet, stat cell, eval row, method paragraph and
+  demo note on P/01–P/05 carry `data-claim="id"`.
+- **[content/claims.json](content/claims.json)** holds, for each claim: the
+  exact text the page shows, a `source` a person can follow, and `verify`
+  steps a machine can re-run. The step kinds are: a SQL count against the
+  project's database, line, file and JSON-item counts, `.npy` row counts read
+  from the header (no numpy), regexes over repo files, GitHub file regexes and
+  tag dates through `gh`, sums, a pointer to a static check, or a `manual` note
+  saying how it was checked.
+- **[checks/claims.py](checks/claims.py)** reads the page and runs the steps.
+  Standard library only.
+
+### Checks
+
+- **`claims-sourced` (static, every build).** It fails when:
+  - a bullet, stat or note slot isn't annotated;
+  - a digit in the About or project sections sits outside any claim;
+  - a claim's text no longer matches `claims.json` (the error shows the new
+    text);
+  - the number a counting step must produce doesn't appear in the text;
+  - an entry has no source or no steps;
+  - `claims.json` has an entry that's no longer on the page.
+- **`build.py verify-claims`** re-runs every step: 91 machine checks against
+  df-wiki-search, df-legends-interpreter, dm-project, got-project,
+  gurps-sheet-migrator and, through GitHub, thermo-scout. A mismatch **stops
+  the build**. A repo that isn't on this machine is reported as *unavailable*,
+  never as passed. There are 7 recorded notes, such as the copyright decision
+  for P/03. Takes about 26 s, mostly GitHub API calls.
+- **Proven:** each of these made a check fail —
+  - an edited number;
+  - a new unannotated bullet;
+  - a loose number on a slide;
+  - an app list back in `site.js`;
+  - a card missing its badge;
+  - **B8 replayed** ("28,880 searchable", recorded with the count it came
+    from), which fails with *expected 28880, source says 9128*.
+
+### Fixed
+
+- **`S6`**: the content was unauditable prose. It's now annotated and verified.
+- **`S7`**: the app card is the only registry. Its `href` names `apps/<key>/`,
+  and `data-app-title`, `data-badge` and `data-real` carry what `site.js`
+  shows. `site.js` builds its list from the page. `app-registry` now compares
+  cards with folders on disk, and fails if `site.js` grows its own list again.
+- `demos-labelled` no longer assumes `class` is the first attribute.
+
+### Re-checked while sourcing
+
+Every number on the site matched its source. Recounted from data, not read
+from docs:
+- 9,107 V5 chunks across 21 book files, and 828 stat blocks;
+- 13,165 vectors (`.npz` header);
+- 8,424 GURPS chunks and embeddings, across 25 book files;
+- 9,128 and 28,880 wiki pages;
+- the 64,013,168-byte dump;
+- three MCP tools;
+- thermo-scout's v1.0.0 tag, dated 2024-07-19.
+
+"CI in GitHub Actions" for P/04 holds: `.github/workflows/test.yml` exists, and
+GitHub shows a successful run.
+
 ## v7 — 2026-12-01 (local, not shipped)
 
 P/02 runs the real engine. The wiki demo used to be a JavaScript stand-in over a

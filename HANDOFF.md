@@ -27,10 +27,10 @@ do not claim a version is live without checking (see *Is it live?* below).
 | | |
 |---|---|
 | Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` fixed in production; **carries `B8`** (false "28,880 searchable" stat) |
-| Merged, not shipped | **v5** (`A7`, `A8`), **v6** (Tier 1: `A3`, `S2`–`S2c`) |
-| Local, not shipped | **v7** in `dist/v7 · 2026-12-01/` — P/02 runs the real `search.py` + FTS5 index in Pyodide; fixes `B8` |
-| Findings | 43 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · **16 open** · 0 open S1 in `src/` |
-| Checks | 11 static (in the build) + 11 layout (in a browser), all green; `known.json` empty |
+| Merged, not shipped | **v5** (`A7`, `A8`), **v6** (Tier 1), **v7** (P/02 real engine; fixes `B8`) |
+| Local, not shipped | **v8** in `dist/v8 · 2026-12-01/` — Tier 2: every claim sourced and re-verified on each build (`S6`, `S7`) |
+| Findings | 43 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · 2 in v8 · **14 open** · 0 open S1 in `src/` |
+| Checks | 12 static + 91 claim-source checks (in the build) + 11 layout (in a browser), all green; `known.json` empty |
 
 **Work is local-only for now.** The owner cannot upload to the Drive folder at
 the moment, so new versions are built and tested locally until they say
@@ -91,6 +91,33 @@ not changed); `build.py vendor-pyodide` downloads the runtime into `vendor/`
 
 ---
 
+## Editing the page's copy (since v8)
+
+Every factual sentence or number on the About and project slides is a *claim*:
+it carries `data-claim="id"`, and `content/claims.json` holds its exact text,
+its source and how to re-check it. So:
+
+- **Change a claim's wording** → the build fails with the page's new text.
+  Paste it into that entry's `text`, and re-read the `source` to make sure it
+  still says so.
+- **Add a bullet, stat or number** → the build fails until it has a
+  `data-claim` and an entry. Give it a runnable `verify` step if anything can
+  run (a SQL count, a regex over a repo file, a GitHub tag); `manual` with a
+  note only when nothing can.
+- **A source changes** (a repo's numbers move) → `python build.py verify-claims`
+  says which claim and what the source says now.
+
+Re-checking needs the source repos on this machine (paths in
+`content/claims.json` → `repos`, or `MVLTT_REPO_<NAME>` env vars) and `gh`
+for thermo-scout. Without them the build still runs and says what it could not
+check.
+
+```powershell
+python build.py verify-claims
+```
+
+---
+
 ## Is it live? — how to check, properly
 
 The artefact carries `<meta name="build">` since v4, so for anything from v4 on:
@@ -126,6 +153,7 @@ called out in session and withdrawn from the docs.
 | **Pyodide loads from a CDN** | self-hosting was built, tested, reverted: it took the zip from 1.9 MB to 7.7 MB, paid on every hand-upload (`S17`) |
 | **P/04 runs the real package** | json2gcs is stdlib-only, so Pyodide runs it unmodified |
 | **P/02 runs the real engine; text only for the current game** | all 9,128 indexed pages are searchable, but body text, links and categories ship only for Main/DF2014/Masterwork: 13.7 MB gzipped, against 24.5 MB for everything and 10.2 MB for none (which kills every snippet). Owner's call, 2026-12-01 |
+| **Tier 2 annotates the page instead of generating it** | the slides are not one shape; generating them meant a template per slide and copy edits in JSON. Annotation gives the same guarantee — no source, no build — with no visual risk. Owner's call, 2026-12-01 |
 | **The wiki index ships inside the zip** | self-contained and host-independent; the release is 14.9 MB. An external CDN was the alternative. Owner's call, 2026-12-01 |
 
 ---
@@ -163,22 +191,21 @@ called out in session and withdrawn from the docs.
 
 ## What is worth doing next
 
-1. **Upload v7** once the owner can. It takes `B8` off the live site.
-2. **Tier 2** — content as data, so a claim with no source cannot build. This is
-   the structural fix for the whole `B` series. `B8` is the case for it: the
-   number was traced to a source (`build_meta.pages_indexed`) and still wrong,
-   because the source field was misnamed.
-3. **P/01, Legends.** `FEASIBILITY.md` rates it feasible: `legends_query.py`
+1. **Upload v8** once the owner can. It takes `B8` off the live site.
+2. **P/01, Legends.** `FEASIBILITY.md` rates it feasible: `legends_query.py`
    is stdlib-only. Same shape as P/02 and P/04.
-4. **In df-wiki-search itself, not here:** `build_meta.pages_indexed` records
+3. **In df-wiki-search itself, not here:** `build_meta.pages_indexed` records
    rows ingested (28,880), not rows indexed (9,128). That is how `B8` happened.
 
 ---
 
 ## Loose ends
 
-- v4–v6 are on `main` (Tier 1 merged as `9736c4c`). P/02 (v7) is on branch
-  `p02-wiki-live`.
+- v4–v7 are on `main` (P/02 merged as `929bea6`). Tier 2 (v8) is on branch
+  `tier2-claims`.
+- Background, Skills and Contact are not annotated: they are self-reported CV
+  facts with no repository to check them against. The cover and the work index
+  headers carry no numbers.
 - `src/apps/wiki/vendor/wiki.db.gz` is a 13.7 MB binary in git. It is
   deterministic, so re-vendoring an unchanged index adds nothing to history;
   a changed index adds about 14 MB each time.

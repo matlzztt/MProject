@@ -1,0 +1,919 @@
+{
+ "about": "Every factual claim on src/index.html, keyed by its data-claim id. `text` must equal what the page shows; `verify` is re-run by `python build.py verify-claims`. See checks/claims.py.",
+ "repos": {
+  "df-legends-interpreter": {
+   "github": "matlzztt/df-legends-interpreter",
+   "local": "C:/DFProject/legends"
+  },
+  "df-wiki-search": {
+   "github": "matlzztt/df-wiki-search",
+   "local": "C:/DFProject/wiki"
+  },
+  "dm-project": {
+   "github": "matlzztt/dm-project",
+   "local": "C:/DMProject"
+  },
+  "got-project": {
+   "github": "matlzztt/got-project",
+   "local": "C:/GOTProject"
+  },
+  "gurps-sheet-migrator": {
+   "github": "matlzztt/gurps-sheet-migrator",
+   "local": "C:/GURPS Sheet Migrator"
+  },
+  "thermo-scout": {
+   "github": "matlzztt/thermo-scout"
+  }
+ },
+ "claims": {
+  "about.rulebooks": {
+   "text": "46 Rulebooks indexed",
+   "source": "dm-project: one chunk file per extracted V5 book (21); got-project: one corpus file per GURPS book (25)",
+   "verify": [
+    {
+     "kind": "sum",
+     "expect": 46,
+     "of": [
+      {
+       "kind": "files",
+       "repo": "dm-project",
+       "glob": "phase-1-extraction/out/*.chunks.jsonl",
+       "expect": 21
+      },
+      {
+       "kind": "files",
+       "repo": "got-project",
+       "glob": "corpus/*.jsonl",
+       "expect": 25
+      }
+     ]
+    }
+   ]
+  },
+  "about.wiki-pages": {
+   "text": "9,128 Wiki pages searchable",
+   "source": "df-wiki-search: rows in the FTS5 index of df_wiki_v2.db; README 'The FTS index holds content rows only — 9,128 of 28,880'",
+   "verify": [
+    {
+     "kind": "sql",
+     "repo": "df-wiki-search",
+     "db": "df_wiki_v2.db",
+     "query": "SELECT COUNT(*) FROM articles_fts_docsize",
+     "expect": 9128
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "README.md",
+     "pattern": "9,128 of 28,880"
+    }
+   ]
+  },
+  "about.vectors": {
+   "text": "13,165 Embedding vectors",
+   "source": "dm-project: phase-2-queries/vectors.baai-bge-small-en-v1-5.npz, vectors.npy rows; README 'Embedding vectors | 13,165'",
+   "verify": [
+    {
+     "kind": "npy-rows",
+     "repo": "dm-project",
+     "path": "phase-2-queries/vectors.baai-bge-small-en-v1-5.npz",
+     "member": "vectors.npy",
+     "expect": 13165
+    },
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Embedding vectors \\| 13,165"
+    }
+   ]
+  },
+  "about.top1": {
+   "text": "100% Top-1, terms by name",
+   "source": "dm-project README eval table: 'Look up a V5 term by name | 100% | 100%'. Qualified on purpose (AUDIT G7)",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Look up a V5 term by name \\| 100% \\| 100%"
+    }
+   ]
+  },
+  "work.count": {
+   "text": "5 projects",
+   "source": "This page: sections P/01–P/05",
+   "verify": [
+    {
+     "kind": "manual",
+     "note": "five project sections, #p1 to #p5, on this page"
+    }
+   ]
+  },
+  "work.p1": {
+   "text": "Historical data pipeline · Python · SQLite · MCP",
+   "source": "df-legends-interpreter README: Legends XML exports into SQLite, exposed via an MCP server",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "Legends XML exports .* SQLite database, and exposes it to LLMs via an MCP server"
+    }
+   ]
+  },
+  "work.p2": {
+   "text": "Full-text wiki search · Python · SQLite · CI",
+   "source": "df-wiki-search: FTS5 search over the wiki; CI in .github/workflows/ci.yml",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "README.md",
+     "pattern": "MCP server"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": ".github/workflows/ci.yml",
+     "pattern": "windows-latest"
+    }
+   ]
+  },
+  "work.p3": {
+   "text": "RAG · Embeddings · BM25 · MCP",
+   "source": "got-project search.py: hybrid BM25 + dense embeddings; gurps_mcp.py is the MCP server",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "search.py",
+     "pattern": "^ALPHA = 0\\.2"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "gurps_mcp.py",
+     "pattern": "RRF_K = 60"
+    }
+   ]
+  },
+  "work.p4": {
+   "text": "Three-way merge · pytest · PyInstaller",
+   "source": "gurps-sheet-migrator CHANGELOG 0.2.0 (three-way merge), tests/, json2gcs.spec (PyInstaller)",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "CHANGELOG.md",
+     "pattern": "Three-way merge via a snapshot store"
+    },
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "json2gcs.spec",
+     "pattern": "onefile=True"
+    }
+   ]
+  },
+  "work.p5": {
+   "text": "Hardware temps in the terminal · C",
+   "source": "thermo-scout: C sources ts.c, sensor.c, logger.c; README describes a terminal temperature readout",
+   "verify": [
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "Makefile",
+     "pattern": "OBJS = ts\\.o logger\\.o sensor\\.o"
+    }
+   ]
+  },
+  "p1.psub": {
+   "text": "Two XML exports, one clean database.",
+   "source": "df-legends-interpreter README: 'Ingests two complementary ... XML exports ... into a single normalized SQLite database'",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "two complementary Dwarf Fortress Legends XML exports"
+    }
+   ]
+  },
+  "p1.chips": {
+   "text": "Python SQLite MCP",
+   "source": "df-legends-interpreter README: Python parser, SQLite, MCP server",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "legends_parser\\.py"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "MCP server"
+    }
+   ]
+  },
+  "p1.b1": {
+   "text": "Merges two complementary XML exports into one normalized SQLite database with two-pass streaming.",
+   "source": "df-legends-interpreter README lines 7 and 23",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "single normalized SQLite database"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "Two-pass streaming XML"
+    }
+   ]
+  },
+  "p1.b2": {
+   "text": "Invariant checks halt the build on real defects, like broken joins or sentinel values leaking into data.",
+   "source": "df-legends-interpreter README line 23: hard invariant checks, 'cross-file join failures ... sentinel leaks'",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "hard invariant checks \\(fails loudly on real defects"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "sentinel leaks"
+    }
+   ]
+  },
+  "p1.b3": {
+   "text": "Rebuilt from scratch after an audit; a pure, unit-tested query layer sits behind the MCP server, every list paginated.",
+   "source": "df-legends-interpreter README: 'Rebuilt from scratch after an assessment'; legends_query.py 'Pure, unit-tested'; pagination envelope",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "Rebuilt from scratch after an assessment"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "Pure, unit-tested query functions"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "README.md",
+     "pattern": "All list-returning tools use a pagination envelope"
+    }
+   ]
+  },
+  "p1.note": {
+   "text": "Opens Legends Codex, a front end I built over this database, running on a generated sample world. The repository above is the pipeline — parser, query layer, MCP server; the Codex is a separate piece of work and does not live in it yet.",
+   "source": "This repo: apps/legends is a front end built for the site over a generated sample world (B3)",
+   "verify": [
+    {
+     "kind": "manual",
+     "note": "df-legends-interpreter has no front end (AUDIT B3, rechecked 2026-11-30); the Codex runs on a generated sample world shipped in apps/legends"
+    }
+   ]
+  },
+  "p2.psub": {
+   "text": "28,880 pages from a 64 MB dump.",
+   "source": "df-wiki-search: articles in df_wiki_v2.db; df_wiki.xml is 64,013,168 bytes; README 'Source MediaWiki export (64 MB, 28,880 pages)'",
+   "verify": [
+    {
+     "kind": "sql",
+     "repo": "df-wiki-search",
+     "db": "df_wiki_v2.db",
+     "query": "SELECT COUNT(*) FROM articles",
+     "expect": 28880
+    },
+    {
+     "kind": "size",
+     "repo": "df-wiki-search",
+     "path": "df_wiki.xml",
+     "expect": 64013168,
+     "in_text": false
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "README.md",
+     "pattern": "64 MB, 28,880 pages"
+    }
+   ]
+  },
+  "p2.chips": {
+   "text": "Python SQLite MCP Actions",
+   "source": "df-wiki-search: Python, SQLite FTS5, MCP server (server.py), GitHub Actions (ci.yml)",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "server.py",
+     "pattern": "@mcp\\.tool\\(\\)"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": ".github/workflows/ci.yml",
+     "pattern": "runs-on"
+    }
+   ]
+  },
+  "p2.b1": {
+   "text": "Markup-to-text conversion, stemming and phrase search, exposed through an MCP server with three tools.",
+   "source": "df-wiki-search README ('MCP server — three tools', Porter stemming, phrase search); server.py has three @mcp.tool()",
+   "verify": [
+    {
+     "kind": "matches",
+     "repo": "df-wiki-search",
+     "path": "server.py",
+     "pattern": "^@mcp\\.tool\\(\\)",
+     "expect": 3,
+     "in_text": false
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "README.md",
+     "pattern": "MCP server — three tools"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "README.md",
+     "pattern": "Porter-stemmed"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "search.py",
+     "pattern": "preserved as phrases"
+    }
+   ]
+  },
+  "p2.b2": {
+   "text": "Atomic build: the index is generated in a temp file and only replaces the live one after its checks pass.",
+   "source": "df-wiki-search ingest.py: builds into db_path + '.tmp', os.replace() after the invariants pass",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "ingest.py",
+     "pattern": "tmp_path = db_path \\+ \"\\.tmp\""
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "ingest.py",
+     "pattern": "os\\.replace\\(tmp_path, db_path\\)"
+    }
+   ]
+  },
+  "p2.b3": {
+   "text": "Known-answer relevance tests; CI on Linux and Windows, Python 3.10 and 3.14, sdist and wheel.",
+   "source": "df-wiki-search .github/workflows/ci.yml: matrix ubuntu/windows × 3.10/3.14, 'Build sdist and wheel'; known-answer relevance tests in tests/",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": ".github/workflows/ci.yml",
+     "pattern": "os: \\[ubuntu-latest, windows-latest\\]"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": ".github/workflows/ci.yml",
+     "pattern": "\"3\\.10\""
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": ".github/workflows/ci.yml",
+     "pattern": "\"3\\.14\""
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": ".github/workflows/ci.yml",
+     "pattern": "Build sdist and wheel"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-wiki-search",
+     "path": "README.md",
+     "pattern": "relevance"
+    }
+   ]
+  },
+  "p2.note": {
+   "text": "Opens a web UI I built for this index — the repository itself is a Python library and an MCP server, with no browser front end. Behind it is the project's own search.py, unmodified, on CPython compiled to WebAssembly, querying its real FTS5 index: all 9,128 searchable pages (the rest of the 28,880 are redirects, talk and file pages). Full text is bundled for the current game only. First open downloads about 19 MB. Try “magma pump” or “strange mood”.",
+   "source": "This repo: apps/wiki runs vendored search.py (wiki-engine check); df_wiki_v2.db counts; 19 MB = Pyodide 5.6 MB + index 13.7 MB",
+   "verify": [
+    {
+     "kind": "check",
+     "id": "wiki-engine"
+    },
+    {
+     "kind": "sql",
+     "repo": "df-wiki-search",
+     "db": "df_wiki_v2.db",
+     "query": "SELECT COUNT(*) FROM articles_fts_docsize",
+     "expect": 9128
+    },
+    {
+     "kind": "sql",
+     "repo": "df-wiki-search",
+     "db": "df_wiki_v2.db",
+     "query": "SELECT COUNT(*) FROM articles",
+     "expect": 28880
+    },
+    {
+     "kind": "manual",
+     "note": "download measured 2026-12-01: Pyodide 0.28 runtime 5.6 MB (FEASIBILITY.md) + wiki.db.gz 13.7 MB (vendor/manifest.json)"
+    }
+   ]
+  },
+  "p3.flow": {
+   "text": "A query is scored by BM25 and by vector similarity, blended four to one, returning a book and printed page | Query BM25 ×.8 Vectors ×.2 Blend Book + page",
+   "source": "got-project search.py: ALPHA = 0.2 dense, so 0.8 BM25 — four to one",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "search.py",
+     "pattern": "^ALPHA = 0\\.2"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "DATABASE.md",
+     "pattern": "0\\.2 dense / 0\\.8 BM25"
+    }
+   ]
+  },
+  "p3.flowcap": {
+   "text": "The weights were swept, not guessed. V5 applies official errata as a correction layer; the GURPS server adds RRF across rephrasings of the question — two different mechanisms, often conflated.",
+   "source": "got-project DATABASE.md (swept in eval.py; RRF across phrasings); dm-project README (official errata as a correction layer)",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "DATABASE.md",
+     "pattern": "swept in `eval\\.py`"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "DATABASE.md",
+     "pattern": "RRF-fused across every phrasing"
+    },
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "official errata"
+    }
+   ]
+  },
+  "p3.vectors": {
+   "text": "13,165 Embedding vectors · Vampire: The Masquerade 5e",
+   "source": "dm-project vectors npz: 13,165 rows",
+   "verify": [
+    {
+     "kind": "npy-rows",
+     "repo": "dm-project",
+     "path": "phase-2-queries/vectors.baai-bge-small-en-v1-5.npz",
+     "member": "vectors.npy",
+     "expect": 13165
+    }
+   ]
+  },
+  "p3.v5-books": {
+   "text": "21 V5 books extracted, with official errata applied as a correction layer",
+   "source": "dm-project: 21 chunk files, one per extracted book; README 'Books extracted | 21'; official errata",
+   "verify": [
+    {
+     "kind": "files",
+     "repo": "dm-project",
+     "glob": "phase-1-extraction/out/*.chunks.jsonl",
+     "expect": 21
+    },
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Books extracted \\| 21"
+    },
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "official errata"
+    }
+   ]
+  },
+  "p3.v5-chunks": {
+   "text": "9,107 Chunks, plus 828 parsed stat blocks",
+   "source": "dm-project: lines across *.chunks.jsonl (9,107); items across *.statblocks.json (828)",
+   "verify": [
+    {
+     "kind": "lines",
+     "repo": "dm-project",
+     "glob": "phase-1-extraction/out/*.chunks.jsonl",
+     "expect": 9107
+    },
+    {
+     "kind": "json-items",
+     "repo": "dm-project",
+     "glob": "phase-1-extraction/out/*.statblocks.json",
+     "expect": 828
+    }
+   ]
+  },
+  "p3.gurps-books": {
+   "text": "25 GURPS 4e books with hybrid BM25 + vector search",
+   "source": "got-project: 25 corpus files, one per book; DATABASE.md '25 GURPS 4th Edition books'; hybrid search.py",
+   "verify": [
+    {
+     "kind": "files",
+     "repo": "got-project",
+     "glob": "corpus/*.jsonl",
+     "expect": 25
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "DATABASE.md",
+     "pattern": "25 GURPS 4th Edition books"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "search.py",
+     "pattern": "^ALPHA = 0\\.2"
+    }
+   ]
+  },
+  "p3.gurps-chunks": {
+   "text": "8,424 GURPS chunks, scored 0.8 BM25 to 0.2 dense",
+   "source": "got-project index/chunks.jsonl (8,424 lines) and embeddings.npy (8,424 rows); ALPHA = 0.2",
+   "verify": [
+    {
+     "kind": "lines",
+     "repo": "got-project",
+     "glob": "index/chunks.jsonl",
+     "expect": 8424
+    },
+    {
+     "kind": "npy-rows",
+     "repo": "got-project",
+     "path": "index/embeddings.npy",
+     "expect": 8424
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "search.py",
+     "pattern": "^ALPHA = 0\\.2"
+    }
+   ]
+  },
+  "p3.top1": {
+   "text": "100% Top-1 on held-out term-by-name questions — and 0% on paraphrase, below",
+   "source": "dm-project README eval table: by name 100%, own words 0%",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Look up a V5 term by name \\| 100% \\| 100%"
+    },
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "A question in your own words\\*\\* \\| \\*\\*0%\\*\\*"
+    }
+   ]
+  },
+  "p3.eval-name": {
+   "text": "Look up a term by name 100% 100%",
+   "source": "dm-project README eval table",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Look up a V5 term by name \\| 100% \\| 100%"
+    }
+   ]
+  },
+  "p3.eval-supplement": {
+   "text": "Define a term only a supplement covers 100% 100%",
+   "source": "dm-project README eval table",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Define a term only a supplement covers \\| 100% \\| 100%"
+    }
+   ]
+  },
+  "p3.eval-core": {
+   "text": "Define a core-rulebook term 70% 100%",
+   "source": "dm-project README eval table",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "Define a core-rulebook term \\| 70% \\| 100%"
+    }
+   ]
+  },
+  "p3.eval-paraphrase": {
+   "text": "A question in your own words 0% 11%",
+   "source": "dm-project README eval table",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "A question in your own words\\*\\* \\| \\*\\*0%\\*\\* \\| \\*\\*11%\\*\\*"
+    }
+   ]
+  },
+  "p3.paraphrase": {
+   "text": "Paraphrase is the one real weakness and it is severe. Ask with V5 nouns — predator type, Blood Potency, Rouse Check — not in your own phrasing. One book is not covered: Boston by Night.",
+   "source": "dm-project README: paraphrase row; 'One book is not covered: Boston by Night.'",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "README.md",
+     "pattern": "One book is not covered: Boston by Night"
+    }
+   ]
+  },
+  "p3.weights-head": {
+   "text": "Why 0.8 / 0.2",
+   "source": "got-project search.py ALPHA = 0.2",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "search.py",
+     "pattern": "^ALPHA = 0\\.2"
+    }
+   ]
+  },
+  "p3.weights": {
+   "text": "Pushing the dense weight higher collapses stat lookups: hit@5 falls to 0.31 at pure vector search. A stat table states each fact exactly once and embeds poorly, while chatty prose repeating a weapon’s name wins on semantics. The ratio came out of a sweep in eval.py.",
+   "source": "got-project DATABASE.md line 30 and search.py: hit@5 0.31 at pure dense; swept in eval.py",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "DATABASE.md",
+     "pattern": "hit@5 drops to 0\\.31 at pure dense"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "search.py",
+     "pattern": "0\\.31 hit@5 at ALPHA=1\\.0"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "DATABASE.md",
+     "pattern": "swept in `eval\\.py`"
+    }
+   ]
+  },
+  "p3.no-demo": {
+   "text": "The corpora are the books themselves. Shipping chunks to a browser would be redistributing them, so this one stays a pipeline you can read rather than a search box you can try. Every chunk carries its book and printed page, so any answer can be checked against the paper.",
+   "source": "Copyright decision (HANDOFF: P/03 shows the method, no live demo); chunks carry book and printed_page",
+   "verify": [
+    {
+     "kind": "manual",
+     "note": "the corpora are commercial rulebooks; decided 2026-11-30, recorded in HANDOFF.md"
+    },
+    {
+     "kind": "regex",
+     "repo": "dm-project",
+     "path": "phase-1-extraction/out/anarch.chunks.jsonl",
+     "pattern": "\"book\": .*\"printed_page\": \\d+"
+    },
+    {
+     "kind": "regex",
+     "repo": "got-project",
+     "path": "index/chunks.jsonl",
+     "pattern": "\"book\": .*\"printed_page\": \\d+"
+    }
+   ]
+  },
+  "p4.chips": {
+   "text": "Python pytest PyInstaller Actions",
+   "source": "gurps-sheet-migrator: pyproject (Python), tests/ with pytest, json2gcs.spec (PyInstaller), .github/workflows/test.yml",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": ".github/workflows/test.yml",
+     "pattern": "pytest"
+    },
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "json2gcs.spec",
+     "pattern": "EXE\\("
+    }
+   ]
+  },
+  "p4.b1": {
+   "text": "Converts Foundry VTT exports back into GCS character sheets, closing a workflow that only ran one way.",
+   "source": "gurps-sheet-migrator CHANGELOG 0.2.0: merge mode reads a Foundry VTT actor and writes the GCS sheet",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "CHANGELOG.md",
+     "pattern": "reads a Foundry VTT actor"
+    }
+   ]
+  },
+  "p4.b2": {
+   "text": "Three-way merge with snapshot storage, so edits made in GCS after export are never silently overwritten.",
+   "source": "gurps-sheet-migrator CHANGELOG 0.2.0: 'Three-way merge via a snapshot store'; carry back / superseded / conflict",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "CHANGELOG.md",
+     "pattern": "Three-way merge via a snapshot store"
+    },
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "CHANGELOG.md",
+     "pattern": "\\*conflict\\*"
+    }
+   ]
+  },
+  "p4.b3": {
+   "text": "pytest, CI in GitHub Actions, and a single-file Windows executable.",
+   "source": "gurps-sheet-migrator .github/workflows/test.yml runs pytest (one successful run on GitHub); json2gcs.spec onefile=True",
+   "verify": [
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": ".github/workflows/test.yml",
+     "pattern": "pytest"
+    },
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "json2gcs.spec",
+     "pattern": "onefile=True"
+    },
+    {
+     "kind": "regex",
+     "repo": "gurps-sheet-migrator",
+     "path": "CHANGELOG.md",
+     "pattern": "Standalone Windows executable"
+    }
+   ]
+  },
+  "p4.note": {
+   "text": "Runs the project's own json2gcs package — the same code as the CLI and the Windows executable — on CPython compiled to WebAssembly. Drop a Foundry export and a GCS sheet, or use a sample; nothing is uploaded.",
+   "source": "This repo: apps/gurps runs the vendored json2gcs package (vendor-complete check, vendor/manifest.json commit)",
+   "verify": [
+    {
+     "kind": "check",
+     "id": "vendor-complete"
+    }
+   ]
+  },
+  "p5.psub": {
+   "text": "Hardware temps, live, in the terminal.",
+   "source": "thermo-scout README: real-time temperature readings 'within the terminal environment'",
+   "verify": [
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "README.md",
+     "pattern": "in real-time within the terminal environment"
+    }
+   ]
+  },
+  "p5.chips": {
+   "text": "C lm_sensors curses",
+   "source": "thermo-scout Makefile: gcc, -lncurses -lsensors",
+   "verify": [
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "Makefile",
+     "pattern": "LDFLAGS = -lncurses -lsensors"
+    }
+   ]
+  },
+  "p5.b1": {
+   "text": "Reads hardware temperatures through lm_sensors into a curses terminal UI.",
+   "source": "thermo-scout Makefile links lm_sensors and ncurses; README describes the readout",
+   "verify": [
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "Makefile",
+     "pattern": "-lncurses -lsensors"
+    },
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "README.md",
+     "pattern": "lm_sensors"
+    }
+   ]
+  },
+  "p5.b2": {
+   "text": "Custom logging subsystem and modular code split into headers.",
+   "source": "thermo-scout: logger.c / logger.h, sensor.c / sensor.h; README changelog 'Added logging functionality'",
+   "verify": [
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "Makefile",
+     "pattern": "logger\\.o sensor\\.o"
+    },
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "README.md",
+     "pattern": "Added logging functionality"
+    }
+   ]
+  },
+  "p5.b3": {
+   "text": "Released at v1.0.0 in 2024. A full-screen TUI and live graphs are still on its to-do list — the mock-up below is what they might look like.",
+   "source": "thermo-scout: tag v1.0.0 (2024-07-19); README To-do lists the TUI and real-time graphs",
+   "verify": [
+    {
+     "kind": "gh-tag",
+     "repo": "thermo-scout",
+     "tag": "v1.0.0",
+     "year": 2024
+    },
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "README.md",
+     "pattern": "Implement TUI and GUI"
+    },
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "README.md",
+     "pattern": "real-time graphs"
+    }
+   ]
+  },
+  "p5.note": {
+   "text": "A mock-up, not the program. The real tool prints a plain ncurses readout; this is a design for the dashboard its README still lists as a to-do, drawn in the browser on synthetic sensor data. Nothing here reads hardware — a browser cannot.",
+   "source": "thermo-scout README To-do (B1, B2); apps/thermo draws synthetic data",
+   "verify": [
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "README.md",
+     "pattern": "### To-do"
+    },
+    {
+     "kind": "gh-regex",
+     "repo": "thermo-scout",
+     "path": "Makefile",
+     "pattern": "-lncurses"
+    },
+    {
+     "kind": "manual",
+     "note": "apps/thermo/index.html generates synthetic readings; nothing in a browser can read hardware (B2)"
+    }
+   ]
+  }
+ }
+}

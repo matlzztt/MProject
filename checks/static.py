@@ -24,6 +24,10 @@ import urllib.request
 from html.parser import HTMLParser
 from pathlib import Path
 
+# -I (as build.py runs this) does not put the script's directory on sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import claims  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 KNOWN = Path(__file__).resolve().parent / "known.json"
 
@@ -116,24 +120,29 @@ def rail_geometry_agrees(base: Path) -> None:
 
 
 def app_registry_agrees(base: Path) -> None:
-    """[S7] The app list is written in three places. They must agree."""
+    """[S7] The app card is the only registry: its href names apps/<key>/ and
+    its data-* attributes carry the title and badge site.js shows. Every card
+    needs a directory, every directory a card, and site.js must not grow its
+    own list again."""
     html = read(base, "index.html")
     js = read(base, "js/site.js")
-    in_js = set(re.findall(r"^\s{4}(\w+):\s*\{title:", js, re.M))
+    cards = {m.group(1): m.group(0) for m in
+             re.finditer(r'<a class="app-card" href="#(\w+)"[^>]*>', html)}
     on_disk = {p.name for p in (base / "apps").iterdir() if p.is_dir()}
-    linked = set(re.findall(r'<a class="app-card" href="#(\w+)"', html))
     problems = []
-    for key in sorted(in_js - on_disk):
-        problems.append(f"APPS has {key!r} but apps/{key}/ does not exist")
-    for key in sorted(on_disk - in_js):
-        problems.append(f"apps/{key}/ exists but APPS does not list it")
-    for key in sorted(linked - in_js):
-        problems.append(f"a card links #{key} but APPS does not list it")
-    for key in sorted(in_js - linked):
-        problems.append(f"APPS lists {key!r} but no card links to it")
-    for key in sorted(in_js & on_disk):
+    for key in sorted(cards.keys() - on_disk):
+        problems.append(f"a card links #{key} but apps/{key}/ does not exist")
+    for key in sorted(on_disk - cards.keys()):
+        problems.append(f"apps/{key}/ exists but no card opens it")
+    for key in sorted(cards.keys() & on_disk):
         if not (base / "apps" / key / "index.html").is_file():
             problems.append(f"apps/{key}/index.html missing")
+    for key, tag in sorted(cards.items()):
+        for attr in ("data-app-title", "data-badge", "data-real"):
+            if f'{attr}="' not in tag:
+                problems.append(f"card #{key} has no {attr}")
+    if re.search(r"^\s*\w+\s*:\s*\{\s*title\s*:", js, re.M):
+        problems.append("site.js lists apps itself again; the cards are the registry")
     check("app-registry", not problems, "; ".join(problems))
 
 
@@ -150,6 +159,18 @@ def vendored_package_is_complete(base: Path) -> None:
     missing += ["samples/" + s for s in data["samples"] if not (samples / s).is_file()]
     check("vendor-complete", not missing,
           f"{len(missing)} file(s) in the manifest are not on disk: {missing[:4]}")
+
+
+def claims_are_sourced(base: Path) -> None:
+    """[S6, Tier 2] Every claim slot on the page is annotated, every annotation
+    has an entry in content/claims.json with a source and a verify step, the
+    text matches, and nothing there is stale. Re-running the sources is
+    `build.py verify-claims`; this part needs no other repository."""
+    if not claims.CLAIMS.is_file():
+        return check("claims-sourced", False, "content/claims.json missing")
+    probs = claims.structure_problems(read(base, "index.html"), claims.load())
+    check("claims-sourced", not probs,
+          f"{len(probs)} problem(s): " + "; ".join(probs[:4]) + (" ..." if len(probs) > 4 else ""))
 
 
 def wiki_engine_is_vendored(base: Path) -> None:
@@ -183,7 +204,7 @@ def every_demo_is_labelled(base: Path) -> None:
     This is what the whole B series was about."""
     html = read(base, "index.html")
     cards = len(re.findall(r'<a class="app-card"', html))
-    notes = len(re.findall(r'<p class="demo-note', html))
+    notes = len(re.findall(r'<p\b[^>]*\bclass="demo-note', html))
     check("demos-labelled", cards == notes and cards > 0,
           f"{cards} app card(s) but {notes} demo note(s)")
 
@@ -263,6 +284,7 @@ def main() -> int:
     body_is_not_a_scroll_container(base)
     rail_geometry_agrees(base)
     wiki_engine_is_vendored(base)
+    claims_are_sourced(base)
     app_registry_agrees(base)
     vendored_package_is_complete(base)
     every_demo_is_labelled(base)

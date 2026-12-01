@@ -10,6 +10,7 @@ nomenclature is an *output* of the build rather than the layout you work in.
     python build.py --label mobile      -> "v4 · 2026-11-30 (mobile)"
     python build.py --dry-run           report, write nothing
 
+    python build.py verify-claims       re-check every claim against its source
     python build.py vendor-gurps        copy json2gcs out of its own repo
     python build.py vendor-wiki         copy df-wiki-search + a trimmed index
     python build.py vendor-pyodide      download the Pyodide runtime
@@ -169,6 +170,9 @@ def build(version: int | None, label: str | None, dry_run: bool) -> Path | None:
 
     # A floor, before anything is written. A2 shipped because nothing looked.
     run_checks(SRC, built=False, label="source")
+    # And the claims, re-checked against their sources. B8 shipped because
+    # its source was a misnamed field nobody re-counted.
+    verify_claims(quiet=True)
 
     if dry_run:
         log(f"ship    {ship}/  (dry run, nothing written)")
@@ -217,6 +221,31 @@ def build(version: int | None, label: str | None, dry_run: bool) -> Path | None:
     verify(out_root)
     run_checks(out_root, built=True, label="release")
     return out_root
+
+
+def verify_claims(quiet: bool = False) -> None:
+    """Re-run every claim's verify steps against its source (checks/claims.py).
+
+    A mismatch stops the build. A source that is not on this machine is
+    reported as unavailable - never as a pass - and does not stop it, so a
+    build still works on a machine without the other repositories.
+    """
+    sys.path.insert(0, str(ROOT / "checks"))
+    import claims  # type: ignore
+
+    lines: list[str] = []
+    n = claims.verify(claims.load(), log=lines.append)
+    if not quiet or n["failed"]:
+        for l in lines:
+            if not quiet or "FAIL" in l:
+                log(l)
+    log(f"claims  {n['ok']} source checks passed, {n['manual']} recorded notes, "
+        f"{n['unavailable']} unavailable, {n['failed']} failed")
+    if n["unavailable"]:
+        log("        unavailable sources were NOT checked - run on a machine that has them")
+    if n["failed"]:
+        sys.exit("build stopped: a claim no longer matches its source. Fix the page "
+                 "or the source, then update content/claims.json")
 
 
 def run_checks(path: Path, built: bool, label: str) -> None:
@@ -542,7 +571,7 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", nargs="?", default="build",
-                   choices=["build", "check", "serve", "vendor-gurps",
+                   choices=["build", "check", "verify-claims", "serve", "vendor-gurps",
                             "vendor-wiki", "vendor-pyodide"])
     p.add_argument("--version", type=int, help="version number (default: next)")
     p.add_argument("--label", help='parenthesised label, e.g. "mobile"')
@@ -556,6 +585,8 @@ def main() -> None:
         log("")
         log("For the layout checks, which need a browser:")
         log("    python build.py serve   ->  http://127.0.0.1:8800/checks/layout.html")
+    elif a.command == "verify-claims":
+        verify_claims()
     elif a.command == "serve":
         serve()
     elif a.command == "vendor-gurps":

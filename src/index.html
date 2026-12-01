@@ -67,17 +67,17 @@
     <h2>Philosophy,<br><em>then</em> code<span class="a">.</span></h2>
     <p class="lede">Software developer focused on <b>end-to-end development</b>: from raw dumps to normalized databases, search indexes, MCP servers and the interface on top. Looking for new technical challenges, with a real interest in <b>personal data ownership</b>.</p>
     <div class="stats">
-      <div><strong>46</strong><span class="mono">Rulebooks indexed</span></div>
-      <div><strong>9,128</strong><span class="mono">Wiki pages searchable</span></div>
-      <div><strong>13,165</strong><span class="mono">Embedding vectors</span></div>
-      <div><strong>100%</strong><span class="mono">Top-1, terms by name</span></div>
+      <div data-claim="about.rulebooks"><strong>46</strong><span class="mono">Rulebooks indexed</span></div>
+      <div data-claim="about.wiki-pages"><strong>9,128</strong><span class="mono">Wiki pages searchable</span></div>
+      <div data-claim="about.vectors"><strong>13,165</strong><span class="mono">Embedding vectors</span></div>
+      <div data-claim="about.top1"><strong>100%</strong><span class="mono">Top-1, terms by name</span></div>
     </div>
   </div>
 </section>
 
 <!-- 03 WORK INDEX -->
 <section class="sl" id="work" data-name="Selected work">
-  <div class="sl-top px mono"><b>Selected work</b><span>5 projects</span></div>
+  <div class="sl-top px mono"><b>Selected work</b><span data-claim="work.count">5 projects</span></div>
   <div class="sl-body px">
     <div class="windex">
       <div>
@@ -85,11 +85,11 @@
         <h2>Selected<br><b>work</b></h2>
       </div>
       <nav class="wlist" aria-label="Projects">
-        <a href="#p1"><span class="n">P/01</span><div><h3>DF Legends</h3><p class="mono">Historical data pipeline · Python · SQLite · MCP</p></div></a>
-        <a href="#p2"><span class="n">P/02</span><div><h3>DF Wiki Search</h3><p class="mono">Full-text wiki search · Python · SQLite · CI</p></div></a>
-        <a href="#p3"><span class="n">P/03</span><div><h3>Rulebook search</h3><p class="mono">RAG · Embeddings · BM25 · MCP</p></div></a>
-        <a href="#p4"><span class="n">P/04</span><div><h3>GURPS Sheet Migrator</h3><p class="mono">Three-way merge · pytest · PyInstaller</p></div></a>
-        <a href="#p5"><span class="n">P/05</span><div><h3>thermo-scout</h3><p class="mono">Hardware temps in the terminal · C</p></div></a>
+        <a href="#p1"><span class="n">P/01</span><div><h3>DF Legends</h3><p data-claim="work.p1" class="mono">Historical data pipeline · Python · SQLite · MCP</p></div></a>
+        <a href="#p2"><span class="n">P/02</span><div><h3>DF Wiki Search</h3><p data-claim="work.p2" class="mono">Full-text wiki search · Python · SQLite · CI</p></div></a>
+        <a href="#p3"><span class="n">P/03</span><div><h3>Rulebook search</h3><p data-claim="work.p3" class="mono">RAG · Embeddings · BM25 · MCP</p></div></a>
+        <a href="#p4"><span class="n">P/04</span><div><h3>GURPS Sheet Migrator</h3><p data-claim="work.p4" class="mono">Three-way merge · pytest · PyInstaller</p></div></a>
+        <a href="#p5"><span class="n">P/05</span><div><h3>thermo-scout</h3><p data-claim="work.p5" class="mono">Hardware temps in the terminal · C</p></div></a>
       </nav>
     </div>
   </div>
@@ -102,20 +102,20 @@
     <div class="phead">
       <div>
         <h2 class="ptitle">DF Legends</h2>
-        <p class="psub">Two XML exports, one clean database.</p>
-        <div class="chips"><span>Python</span><span>SQLite</span><span>MCP</span></div>
+        <p data-claim="p1.psub" class="psub">Two XML exports, one clean database.</p>
+        <div data-claim="p1.chips" class="chips"><span>Python</span><span>SQLite</span><span>MCP</span></div>
       </div>
       <ul class="bul">
-        <li>Merges two complementary XML exports into one normalized SQLite database with two-pass streaming.</li>
-        <li>Invariant checks halt the build on real defects, like broken joins or sentinel values leaking into data.</li>
-        <li>Rebuilt from scratch after an audit; a pure, unit-tested query layer sits behind the MCP server, every list paginated.</li>
+        <li data-claim="p1.b1">Merges two complementary XML exports into one normalized SQLite database with two-pass streaming.</li>
+        <li data-claim="p1.b2">Invariant checks halt the build on real defects, like broken joins or sentinel values leaking into data.</li>
+        <li data-claim="p1.b3">Rebuilt from scratch after an audit; a pure, unit-tested query layer sits behind the MCP server, every list paginated.</li>
       </ul>
     </div>
-    <a class="app-card" href="#legends" aria-label="Open Legends Codex">
+    <a class="app-card" href="#legends" data-app-title="Legends Codex" data-badge="Sample world" data-real="0" aria-label="Open Legends Codex">
       <div class="demo-bar"><i></i><i></i><i></i><span class="mono">Legends Codex</span><span class="open mono">Open the app →</span></div>
       <div class="app-poster"><img src="img/leg1.webp" alt="Legends Codex civilization view"></div>
     </a>
-    <p class="demo-note mono">Opens <b>Legends Codex</b>, a front end I built over this database, running on a generated sample world. The repository above is the pipeline — parser, query layer, MCP server; the Codex is a separate piece of work and does not live in it yet.</p>
+    <p data-claim="p1.note" class="demo-note mono">Opens <b>Legends Codex</b>, a front end I built over this database, running on a generated sample world. The repository above is the pipeline — parser, query layer, MCP server; the Codex is a separate piece of work and does not live in it yet.</p>
   </div>
 </section>
 
@@ -126,20 +126,20 @@
     <div class="phead">
       <div>
         <h2 class="ptitle">DF Wiki Search</h2>
-        <p class="psub"><b>28,880</b> pages from a 64&nbsp;MB dump.</p>
-        <div class="chips"><span>Python</span><span>SQLite</span><span>MCP</span><span>Actions</span></div>
+        <p data-claim="p2.psub" class="psub"><b>28,880</b> pages from a 64&nbsp;MB dump.</p>
+        <div data-claim="p2.chips" class="chips"><span>Python</span><span>SQLite</span><span>MCP</span><span>Actions</span></div>
       </div>
       <ul class="bul">
-        <li>Markup-to-text conversion, stemming and phrase search, exposed through an MCP server with three tools.</li>
-        <li>Atomic build: the index is generated in a temp file and only replaces the live one after its checks pass.</li>
-        <li>Known-answer relevance tests; CI on Linux and Windows, Python 3.10 and 3.14, sdist and wheel.</li>
+        <li data-claim="p2.b1">Markup-to-text conversion, stemming and phrase search, exposed through an MCP server with three tools.</li>
+        <li data-claim="p2.b2">Atomic build: the index is generated in a temp file and only replaces the live one after its checks pass.</li>
+        <li data-claim="p2.b3">Known-answer relevance tests; CI on Linux and Windows, Python 3.10 and 3.14, sdist and wheel.</li>
       </ul>
     </div>
-    <a class="app-card" href="#wiki" aria-label="Open DF Wiki Search">
+    <a class="app-card" href="#wiki" data-app-title="DF Wiki Search" data-badge="Real engine" data-real="1" aria-label="Open DF Wiki Search">
       <div class="demo-bar"><i></i><i></i><i></i><span class="mono">DF Wiki Search</span><span class="open mono">Open the app →</span></div>
       <div class="app-poster"><img src="img/wiki1.webp" alt="DF Wiki Search landing page"></div>
     </a>
-    <p class="demo-note mono">Opens a web UI I built for this index — the repository itself is a Python library and an MCP server, with no browser front end. Behind it is the project's own <b>search.py</b>, unmodified, on CPython compiled to WebAssembly, querying its real FTS5 index: all <b>9,128</b> searchable pages (the rest of the 28,880 are redirects, talk and file pages). Full text is bundled for the current game only. First open downloads about 19&nbsp;MB. Try “magma pump” or “strange mood”.</p>
+    <p data-claim="p2.note" class="demo-note mono">Opens a web UI I built for this index — the repository itself is a Python library and an MCP server, with no browser front end. Behind it is the project's own <b>search.py</b>, unmodified, on CPython compiled to WebAssembly, querying its real FTS5 index: all <b>9,128</b> searchable pages (the rest of the 28,880 are redirects, talk and file pages). Full text is bundled for the current game only. First open downloads about 19&nbsp;MB. Try “magma pump” or “strange mood”.</p>
   </div>
 </section>
 
@@ -150,19 +150,19 @@
     <div class="rag-head">
       <h2 class="ptitle" style="font-size:clamp(52px,6vw,110px)">Rulebook search</h2>
       <div>
-        <div class="flow" aria-label="A query is scored by BM25 and by vector similarity, blended four to one, returning a book and printed page">
+        <div data-claim="p3.flow" class="flow" aria-label="A query is scored by BM25 and by vector similarity, blended four to one, returning a book and printed page">
           <div class="node dark">Query</div><div class="ln"></div><div class="stack"><div class="node">BM25 <b>×.8</b></div><div class="node">Vectors <b>×.2</b></div></div><div class="ln"></div><div class="node ac">Blend</div><div class="ln"></div><div class="node dark">Book + page</div>
         </div>
-        <p class="flowcap mono">The weights were swept, not guessed. V5 applies official errata as a correction layer; the GURPS server adds RRF across rephrasings of the question — two different mechanisms, often conflated.</p>
+        <p data-claim="p3.flowcap" class="flowcap mono">The weights were swept, not guessed. V5 applies official errata as a correction layer; the GURPS server adds RRF across rephrasings of the question — two different mechanisms, often conflated.</p>
       </div>
     </div>
-    <div class="rag-big">13,165<small>Embedding vectors · Vampire: The Masquerade 5e</small></div>
+    <div data-claim="p3.vectors" class="rag-big">13,165<small>Embedding vectors · Vampire: The Masquerade 5e</small></div>
     <div class="raggrid">
-      <div><strong>21</strong><span>V5 books extracted, with official errata applied as a correction layer</span></div>
-      <div><strong>9,107</strong><span>Chunks, plus 828 parsed stat blocks</span></div>
-      <div><strong>25</strong><span>GURPS 4e books with hybrid BM25 + vector search</span></div>
-      <div><strong>8,424</strong><span>GURPS chunks, scored 0.8 BM25 to 0.2 dense</span></div>
-      <div><strong class="ac">100%</strong><span>Top-1 on held-out term-by-name questions — and 0% on paraphrase, below</span></div>
+      <div data-claim="p3.v5-books"><strong>21</strong><span>V5 books extracted, with official errata applied as a correction layer</span></div>
+      <div data-claim="p3.v5-chunks"><strong>9,107</strong><span>Chunks, plus 828 parsed stat blocks</span></div>
+      <div data-claim="p3.gurps-books"><strong>25</strong><span>GURPS 4e books with hybrid BM25 + vector search</span></div>
+      <div data-claim="p3.gurps-chunks"><strong>8,424</strong><span>GURPS chunks, scored 0.8 BM25 to 0.2 dense</span></div>
+      <div data-claim="p3.top1"><strong class="ac">100%</strong><span>Top-1 on held-out term-by-name questions — and 0% on paraphrase, below</span></div>
     </div>
 
     <div class="method">
@@ -172,19 +172,19 @@
           <caption class="mono">V5 · dm-project</caption>
           <thead><tr><th scope="col">Question</th><th scope="col">hit@1</th><th scope="col">hit@3</th></tr></thead>
           <tbody>
-            <tr><th scope="row">Look up a term by name</th><td>100%</td><td>100%</td></tr>
-            <tr><th scope="row">Define a term only a supplement covers</th><td>100%</td><td>100%</td></tr>
-            <tr><th scope="row">Define a core-rulebook term</th><td>70%</td><td>100%</td></tr>
-            <tr class="bad"><th scope="row">A question in your own words</th><td>0%</td><td>11%</td></tr>
+            <tr data-claim="p3.eval-name"><th scope="row">Look up a term by name</th><td>100%</td><td>100%</td></tr>
+            <tr data-claim="p3.eval-supplement"><th scope="row">Define a term only a supplement covers</th><td>100%</td><td>100%</td></tr>
+            <tr data-claim="p3.eval-core"><th scope="row">Define a core-rulebook term</th><td>70%</td><td>100%</td></tr>
+            <tr data-claim="p3.eval-paraphrase" class="bad"><th scope="row">A question in your own words</th><td>0%</td><td>11%</td></tr>
           </tbody>
         </table>
-        <p>Paraphrase is the one real weakness and it is severe. Ask with V5 nouns — <i>predator type</i>, <i>Blood Potency</i>, <i>Rouse Check</i> — not in your own phrasing. One book is not covered: <i>Boston by Night</i>.</p>
+        <p data-claim="p3.paraphrase">Paraphrase is the one real weakness and it is severe. Ask with V5 nouns — <i>predator type</i>, <i>Blood Potency</i>, <i>Rouse Check</i> — not in your own phrasing. One book is not covered: <i>Boston by Night</i>.</p>
       </div>
       <div>
-        <h3>Why 0.8 / 0.2</h3>
-        <p>Pushing the dense weight higher collapses stat lookups: hit@5 falls to <b>0.31</b> at pure vector search. A stat table states each fact exactly once and embeds poorly, while chatty prose repeating a weapon’s name wins on semantics. The ratio came out of a sweep in <code>eval.py</code>.</p>
+        <h3 data-claim="p3.weights-head">Why 0.8 / 0.2</h3>
+        <p data-claim="p3.weights">Pushing the dense weight higher collapses stat lookups: hit@5 falls to <b>0.31</b> at pure vector search. A stat table states each fact exactly once and embeds poorly, while chatty prose repeating a weapon’s name wins on semantics. The ratio came out of a sweep in <code>eval.py</code>.</p>
         <h3>No live demo</h3>
-        <p>The corpora are the books themselves. Shipping chunks to a browser would be redistributing them, so this one stays a pipeline you can read rather than a search box you can try. Every chunk carries its book and printed page, so any answer can be checked against the paper.</p>
+        <p data-claim="p3.no-demo">The corpora are the books themselves. Shipping chunks to a browser would be redistributing them, so this one stays a pipeline you can read rather than a search box you can try. Every chunk carries its book and printed page, so any answer can be checked against the paper.</p>
       </div>
     </div>
   </div>
@@ -197,12 +197,12 @@
     <div class="proj" style="align-items:end">
       <div class="copy">
         <h2 class="ptitle" style="font-size:clamp(56px,7.4vw,132px)">GURPS Sheet<br>Migrator</h2>
-        <div class="chips"><span>Python</span><span>pytest</span><span>PyInstaller</span><span>Actions</span></div>
+        <div data-claim="p4.chips" class="chips"><span>Python</span><span>pytest</span><span>PyInstaller</span><span>Actions</span></div>
       </div>
       <ul class="bul">
-        <li>Converts Foundry VTT exports back into GCS character sheets, closing a workflow that only ran one way.</li>
-        <li>Three-way merge with snapshot storage, so edits made in GCS after export are never silently overwritten.</li>
-        <li>pytest, CI in GitHub Actions, and a single-file Windows executable.</li>
+        <li data-claim="p4.b1">Converts Foundry VTT exports back into GCS character sheets, closing a workflow that only ran one way.</li>
+        <li data-claim="p4.b2">Three-way merge with snapshot storage, so edits made in GCS after export are never silently overwritten.</li>
+        <li data-claim="p4.b3">pytest, CI in GitHub Actions, and a single-file Windows executable.</li>
       </ul>
     </div>
     <div class="play desk" data-play style="height:clamp(320px,30vw,520px);margin-top:clamp(24px,3vw,48px)">
@@ -210,11 +210,11 @@
       <div class="obj w-m" data-x="1" data-y=".9" style="width:min(36%,640px)"><div class="shot lift"><div class="bar"><i></i><i></i><i></i><span>new sheet</span></div><div class="img"><img src="img/g4.webp" alt="New sheet view"></div></div></div>
       <div class="obj w-m" data-x=".5" data-y="0" style="width:min(40%,700px)"><div class="shot lift"><div class="bar"><i></i><i></i><i></i><span>merge ledger</span></div><div class="img"><img src="img/g2.webp" alt="Merge ledger view"></div></div></div>
     </div>
-    <a class="app-card" href="#gurps" aria-label="Open GURPS Sheet Migrator">
+    <a class="app-card" href="#gurps" data-app-title="GURPS Sheet Migrator" data-badge="Real package" data-real="1" aria-label="Open GURPS Sheet Migrator">
       <div class="demo-bar"><i></i><i></i><i></i><span class="mono">GURPS Sheet Migrator</span><span class="open mono">Open the app →</span></div>
       <div class="app-poster"><img src="img/g1.webp" alt="Three-way conflicts view" loading="lazy"></div>
     </a>
-    <p class="demo-note mono">Runs the project's own <b>json2gcs</b> package — the same code as the CLI and the Windows executable — on CPython compiled to WebAssembly. Drop a Foundry export and a GCS sheet, or use a sample; nothing is uploaded.</p>
+    <p data-claim="p4.note" class="demo-note mono">Runs the project's own <b>json2gcs</b> package — the same code as the CLI and the Windows executable — on CPython compiled to WebAssembly. Drop a Foundry export and a GCS sheet, or use a sample; nothing is uploaded.</p>
   </div>
 </section>
 
@@ -225,20 +225,20 @@
     <div class="phead">
       <div>
         <h2 class="ptitle">thermo-scout</h2>
-        <p class="psub">Hardware temps, live, in the terminal.</p>
-        <div class="chips"><span>C</span><span>lm_sensors</span><span>curses</span></div>
+        <p data-claim="p5.psub" class="psub">Hardware temps, live, in the terminal.</p>
+        <div data-claim="p5.chips" class="chips"><span>C</span><span>lm_sensors</span><span>curses</span></div>
       </div>
       <ul class="bul">
-        <li>Reads hardware temperatures through lm_sensors into a curses terminal UI.</li>
-        <li>Custom logging subsystem and modular code split into headers.</li>
-        <li>Released at v1.0.0 in 2024. A full-screen TUI and live graphs are still on its to-do list — the mock-up below is what they might look like.</li>
+        <li data-claim="p5.b1">Reads hardware temperatures through lm_sensors into a curses terminal UI.</li>
+        <li data-claim="p5.b2">Custom logging subsystem and modular code split into headers.</li>
+        <li data-claim="p5.b3">Released at v1.0.0 in 2024. A full-screen TUI and live graphs are still on its to-do list — the mock-up below is what they might look like.</li>
       </ul>
     </div>
-    <a class="app-card" href="#thermo" aria-label="Open the thermo-scout interface mock-up">
+    <a class="app-card" href="#thermo" data-app-title="thermo-scout" data-badge="Mock-up" data-real="0" aria-label="Open the thermo-scout interface mock-up">
       <div class="demo-bar"><i></i><i></i><i></i><span class="mono">thermo-scout — interface mock-up</span><span class="open mono">Open the mock-up →</span></div>
       <div class="app-poster"><img src="img/th1.webp" alt="Mock-up of a thermo-scout dashboard" loading="lazy"></div>
     </a>
-    <p class="demo-note mono"><b>A mock-up, not the program.</b> The real tool prints a plain ncurses readout; this is a design for the dashboard its README still lists as a to-do, drawn in the browser on synthetic sensor data. Nothing here reads hardware — a browser cannot.</p>
+    <p data-claim="p5.note" class="demo-note mono"><b>A mock-up, not the program.</b> The real tool prints a plain ncurses readout; this is a design for the dashboard its README still lists as a to-do, drawn in the browser on synthetic sensor data. Nothing here reads hardware — a browser cannot.</p>
   </div>
 </section>
 

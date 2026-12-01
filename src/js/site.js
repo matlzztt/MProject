@@ -16,12 +16,12 @@
   const decode=id=>{const b=atob(document.getElementById(id).textContent.trim());const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new TextDecoder().decode(u)};
   // B5: the badge was hard-coded to a green "Live" for every app, next to the
   // words "live hardware temperatures". Each app now says what it actually is.
-  const APPS={
-    legends:{title:'Legends Codex',   badge:'Sample world', real:false},
-    wiki:   {title:'DF Wiki Search',  badge:'Real engine',  real:true},
-    thermo: {title:'thermo-scout',    badge:'Mock-up',      real:false},
-    gurps:  {title:'GURPS Sheet Migrator', badge:'Real package', real:true}
-  };
+  // S7: the card is the registry. Its href names apps/<key>/, and its data-*
+  // attributes carry the title and badge, so adding a project is one edit.
+  const APPS={};
+  document.querySelectorAll('a.app-card[href^="#"]').forEach(c=>{
+    APPS[c.getAttribute('href').slice(1)]={title:c.dataset.appTitle,badge:c.dataset.badge,real:c.dataset.real==='1'};
+  });
   const view=document.getElementById('appview'),vf=view.querySelector('.av-frame'),
         vt=view.querySelector('.av-title'),vb=view.querySelector('.live-label');
   let lastY=0;
