@@ -17,8 +17,9 @@ detail for the `S` series is in [ARCHITECTURE.md](ARCHITECTURE.md).
 | **S4** | Note. Not a defect; recorded so it is not rediscovered. |
 
 Counts: **43 findings** — 16 fixed in v4 (live), 2 fixed in v5 (`A7`, `A8`),
-5 fixed in v6 (`A3`, `S2`, `S2a`, `S2b`, `S2c`), 1 fixed in v7 (`B8`; v5–v7 not
-shipped), 1 closed (`S11`), 1 accepted (`S17`), 1 note (`S15`), **16 open**.
+5 fixed in v6 (`A3`, `S2`, `S2a`, `S2b`, `S2c`), 1 fixed in v7 (`B8`), 2 fixed in
+v8 (`S6`, `S7`; v5–v8 not shipped), 1 closed (`S11`), 1 accepted (`S17`), 1 note
+(`S15`), **14 open**.
 **No open S1 remains in `src/`.** One is live: `B8`, found 2026-12-01, is on
 mvltt.com (v4) until v7 ships.
 
@@ -83,8 +84,8 @@ this machine. See [CHANGELOG.md](CHANGELOG.md).
 | S4 | S2 | css | A whole superseded subsystem is still in the stylesheet: `.demo`, `.demo-stage`, `.run`, `.term*` — the inline-iframe demo system replaced by `.app-card`/`.appview`. 32 lines / 2,933 B / **10.5% of site.css** matches no element. The migration was half-done: `.demo-bar` and `.demo-note` are live, `.demo` is not. | 55 of 281 rules match nothing at load | open |
 | S5 | S2 | assets | Fonts are shipped three times. `apps/legends/index.html` inlines 335 KB of base64 woff2 that is **byte-identical** (7 SHA matches) to files already at `/fonts/`. `apps/thermo/index.html` inlines 537 KB of unsubsetted JetBrains Mono TTF while the parent page loads the same family from Google Fonts. The two apps are 89% and 97% font by weight; their actual code is 41 KB and 20 KB. | SHA census of base64 blobs vs `fonts/` | open |
 | S5a | S3 | assets | `PetrovSans-Trial-Book.woff2` (36 KB) ships and is referenced nowhere. `RegularItalic` is unreferenced by `site.css` but inlined inside the legends app. | `@font-face` list vs `fonts/` | open |
-| S6 | S2 | content | Every project fact — bullets, numbers, repo URLs, chips — is hand-written inline in `index.html`. There is no data layer, so no claim can be checked mechanically against its source. This is the structural reason the B series survived to production. | `index.html` §04–§08 | open |
-| S7 | S3 | apps | The app registry lives in three places that must agree by hand: `<a href="#legends">` in markup, the `APPS` map in JS, and the directory name on disk. | `index.html`; `js/site.js:17,22` | open |
+| S6 | S2 | content | Every project fact — bullets, numbers, repo URLs, chips — is hand-written inline in `index.html`. There is no data layer, so no claim can be checked mechanically against its source. This is the structural reason the B series survived to production. | `index.html` §04–§08 | **fixed in v8** — by annotation, not generation (owner's call): every claim element carries `data-claim`, `content/claims.json` records its exact text, a source and verify steps. `claims-sourced` (static) fails on an unannotated bullet or stat, a loose number in a project section, edited text or a stale entry; `build.py verify-claims` re-runs 91 steps (SQL, line and file counts, `.npy` rows, file regexes, GitHub tags) on every build and stops it on a mismatch. Replaying `B8` through it fails: *expected 28880, source says 9128* |
+| S7 | S3 | apps | The app registry lives in three places that must agree by hand: `<a href="#legends">` in markup, the `APPS` map in JS, and the directory name on disk. | `index.html`; `js/site.js:17,22` | **fixed in v8** — the card is the registry: `href` names `apps/<key>/`, `data-app-title`/`data-badge`/`data-real` carry the rest, and `site.js` reads them. `app-registry` fails if `site.js` lists apps again, a card loses an attribute, or a card and a directory disagree |
 | S8 | S2 | process | No tests, no linter, no CI, no visual check. Nothing in the project was capable of noticing `A2`. | no config files in the repo | **fixed in v4** — `checks/static.py` (9 checks, run by `build.py` before and after it writes; a new failure stops the build) and `checks/layout.html` (9 in-browser checks). Both were proven against a deliberately reintroduced `A2`. |
 | S9 | S3 | repo | One commit (`initial state`), no README, no changelog, no `.gitignore`. The three `mvltt-site.zip` files are tracked — 4.86 MB of binaries that duplicate the folders beside them. | `git log`; `git ls-files` | open |
 | S10 | S2 | ship | Nothing in the shipped artifact identifies which build it is. The version exists only in the Drive folder name, so you cannot look at mvltt.com and tell what is live. | `index.html` says only "Portfolio / 2026" | **fixed in v4** — every page carries `<meta name="build">` |
@@ -122,6 +123,7 @@ this machine. See [CHANGELOG.md](CHANGELOG.md).
 | Date | Change |
 |---|---|
 | 2026-11-30 | Created from the v3 audit. 32 findings open. |
+| 2026-12-01 | **v8: Tier 2.** Every claim on the page is sourced and re-verified on each build; `S6`, `S7` fixed. The `B` series is now something the build refuses rather than something a person has to notice. |
 | 2026-12-01 | **v7: P/02 runs the real engine.** `B4`/`B4a` fixed properly. Added and fixed `B8` (S1, live in v4: 9,128 searchable pages, not 28,880). `G10` corrected. |
 | 2026-11-30 | **Tier 3.** `checks/static.py` + `checks/layout.html`, wired into `build.py`; `S8` fixed. Both proven against a reintroduced `A2`, which also caught a false pass in the first draft of `nav-sticks` (`G13`). |
 | 2026-11-30 | **Copy pass.** `B1`–`B4a`, `B6`, `B7` fixed — thermo relabelled a mock-up, Legends and the wiki UI described as things built for the site, P/03 given both repo links and the real eval table. Added `S18` (clip vs hidden). **Zero open S1s.** |
