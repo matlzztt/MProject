@@ -390,3 +390,12 @@ mark {
   .layer .lb { display: none; }
   .tl { flex-wrap: wrap; }
 }
+
+/* boot: Pyodide + the index load before the first answer */
+.boot { max-width: 560px; padding: 8px 0; }
+.boot-detail { margin: 4px 0 10px; font: 12px var(--mono); color: var(--limestone-2); font-variant-numeric: tabular-nums; }
+.boot-bar { height: 3px; background: var(--dust-2); overflow: hidden; }
+.boot-bar i { display: block; height: 100%; background: var(--magma); transition: width .2s; }
+.boot-why { margin-top: 14px; font-size: 13px; color: var(--dust); }
+.credit { margin: 0; padding: 18px 32px 22px; border-top: 1px solid var(--seam); font: 11px/1.5 var(--mono); color: var(--dust); }
+.credit a { color: var(--limestone-2); }

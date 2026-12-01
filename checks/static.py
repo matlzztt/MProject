@@ -33,7 +33,13 @@ BANNED = {
     "v0.4": "B1 - thermo-scout has no v0.4; the dashboard is an open to-do",
     "the real Legends Codex front end": "B3 - that repo has no front end",
     "the real web UI": "B4 - df-wiki-search has no web UI",
-    "Advanced FTS5": "B4a - the demo has no FTS5 to pass a query to",
+    # "Advanced FTS5" (B4a) was banned while the demo had no FTS5. Since v7 the
+    # wiki demo runs search.py's advanced=True against a real FTS5 index, so the
+    # label is true again and is no longer listed.
+    "Drop boolean words": "B4a - the stand-in label; the toggle now really passes FTS5 syntax",
+    "JavaScript stand-in": "B4 - the wiki demo now runs the project's own search.py",
+    '28,880</strong><span class="mono">Wiki pages searchable':
+        "B8 - 9,128 pages are in the FTS index; 28,880 is the dump, redirects and talk pages included",
     "ported from its curses UI": "B2 - there is no ui.c upstream",
     "demo generator (sensor.c)": "B2 - sensor.c reads real chips; there is no demo generator",
     "fused through reciprocal rank fusion": "B6 - BM25/dense are blended 0.8/0.2; RRF fuses rephrasings",
@@ -146,6 +152,32 @@ def vendored_package_is_complete(base: Path) -> None:
           f"{len(missing)} file(s) in the manifest are not on disk: {missing[:4]}")
 
 
+def wiki_engine_is_vendored(base: Path) -> None:
+    """[B4, B4a] The wiki demo runs df-wiki-search's own search.py over its
+    real index. Both must be on disk, the index must be the bytes the manifest
+    pinned, and the JavaScript stand-in must not come back."""
+    import hashlib
+    app = base / "apps" / "wiki"
+    man = app / "vendor" / "manifest.json"
+    if not man.is_file():
+        return check("wiki-engine", False, "apps/wiki/vendor/manifest.json missing - run build.py vendor-wiki")
+    data = json.loads(man.read_text(encoding="utf-8"))
+    problems = [f"missing {m}" for m in data["modules"]
+                if not (app / "vendor" / "df_wiki_search" / m).is_file()]
+    idx = app / "vendor" / data["index"]["file"]
+    if not idx.is_file():
+        problems.append(f"missing {idx.name}")
+    elif hashlib.sha256(idx.read_bytes()).hexdigest() != data["index"]["sha256_gzip"]:
+        problems.append(f"{idx.name} does not match the manifest's sha256")
+    page = read(base, "apps/wiki/index.html")
+    if "bridge.js" not in page:
+        problems.append("index.html does not load bridge.js")
+    for stand_in in ("shim.js", "data.js"):
+        if stand_in in page or (app / stand_in).exists():
+            problems.append(f"{stand_in} is back")
+    check("wiki-engine", not problems, "; ".join(problems))
+
+
 def every_demo_is_labelled(base: Path) -> None:
     """Every app card must carry a note saying what the thing behind it is.
     This is what the whole B series was about."""
@@ -230,6 +262,7 @@ def main() -> int:
     no_banned_strings(base)
     body_is_not_a_scroll_container(base)
     rail_geometry_agrees(base)
+    wiki_engine_is_vendored(base)
     app_registry_agrees(base)
     vendored_package_is_complete(base)
     every_demo_is_labelled(base)

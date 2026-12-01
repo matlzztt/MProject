@@ -26,15 +26,16 @@ do not claim a version is live without checking (see *Is it live?* below).
 
 | | |
 |---|---|
-| Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` is fixed in production |
-| Merged, not shipped | **v5** — fixes `A7`, `A8` (h1, description, OG card) |
-| Local, not shipped | **v6** in `dist/v6 · 2026-12-01/` — Tier 1: rail geometry single-sourced, `measure()` coalesced (`A3`, `S2`–`S2c`) |
-| Findings | 42 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · **16 open** · **0 open S1** |
-| Checks | 10 static (in the build) + 11 layout (in a browser), all green; `known.json` empty |
+| Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` fixed in production; **carries `B8`** (false "28,880 searchable" stat) |
+| Merged, not shipped | **v5** (`A7`, `A8`), **v6** (Tier 1: `A3`, `S2`–`S2c`) |
+| Local, not shipped | **v7** in `dist/v7 · 2026-12-01/` — P/02 runs the real `search.py` + FTS5 index in Pyodide; fixes `B8` |
+| Findings | 43 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · **16 open** · 0 open S1 in `src/` |
+| Checks | 11 static (in the build) + 11 layout (in a browser), all green; `known.json` empty |
 
 **Work is local-only for now.** The owner cannot upload to the Drive folder at
 the moment, so new versions are built and tested locally until they say
-otherwise. v4 is live and has no S1, so nothing is urgent.
+otherwise. The one live S1 is `B8`, a wrong number on the About slide; v7
+fixes it whenever uploads resume.
 
 ---
 
@@ -82,8 +83,11 @@ checks are at `/checks/layout.html` and take about 15 seconds.
 so it is not part of the build; rerun it if the name, role or portrait changes.
 
 Also: `build.py vendor-gurps` re-copies json2gcs from its own repo and pins the
-commit; `build.py vendor-pyodide` downloads the runtime into `vendor/` (not
-used by default — see *Decisions* below).
+commit; `build.py vendor-wiki` does the same for df-wiki-search (`DF_WIKI_REPO`,
+default `C:\DFProject\wiki`) and rebuilds the trimmed index from its
+`df_wiki_v2.db` (about a minute; the output is byte-identical if the source has
+not changed); `build.py vendor-pyodide` downloads the runtime into `vendor/`
+(not used by default — see *Decisions* below).
 
 ---
 
@@ -121,6 +125,8 @@ called out in session and withdrawn from the docs.
 | **P/03 shows the method, no live demo** | the corpora are copyrighted books and cannot ship to a browser |
 | **Pyodide loads from a CDN** | self-hosting was built, tested, reverted: it took the zip from 1.9 MB to 7.7 MB, paid on every hand-upload (`S17`) |
 | **P/04 runs the real package** | json2gcs is stdlib-only, so Pyodide runs it unmodified |
+| **P/02 runs the real engine; text only for the current game** | all 9,128 indexed pages are searchable, but body text, links and categories ship only for Main/DF2014/Masterwork: 13.7 MB gzipped, against 24.5 MB for everything and 10.2 MB for none (which kills every snippet). Owner's call, 2026-12-01 |
+| **The wiki index ships inside the zip** | self-contained and host-independent; the release is 14.9 MB. An external CDN was the alternative. Owner's call, 2026-12-01 |
 
 ---
 
@@ -157,19 +163,25 @@ called out in session and withdrawn from the docs.
 
 ## What is worth doing next
 
-1. **Upload v5/v6** once the owner can (nothing urgent is live).
-2. **P/02, the wiki demo.** Proven feasible in `FEASIBILITY.md`: 9.5 MB gzipped
-   for real FTS5 over all 28,880 pages, with `search.py` running unmodified in
-   Pyodide. Same shape as the P/04 demo, which works.
-3. **Tier 2** — content as data, so a claim with no source cannot build. This is
-   the structural fix for the whole `B` series.
+1. **Upload v7** once the owner can. It takes `B8` off the live site.
+2. **Tier 2** — content as data, so a claim with no source cannot build. This is
+   the structural fix for the whole `B` series. `B8` is the case for it: the
+   number was traced to a source (`build_meta.pages_indexed`) and still wrong,
+   because the source field was misnamed.
+3. **P/01, Legends.** `FEASIBILITY.md` rates it feasible: `legends_query.py`
+   is stdlib-only. Same shape as P/02 and P/04.
+4. **In df-wiki-search itself, not here:** `build_meta.pages_indexed` records
+   rows ingested (28,880), not rows indexed (9,128). That is how `B8` happened.
 
 ---
 
 ## Loose ends
 
-- v4 and v5 are on `main` (v5 merged as `628aa66`). Tier 1 (v6) is on branch
-  `tier1-rail`.
+- v4–v6 are on `main` (Tier 1 merged as `9736c4c`). P/02 (v7) is on branch
+  `p02-wiki-live`.
+- `src/apps/wiki/vendor/wiki.db.gz` is a 13.7 MB binary in git. It is
+  deterministic, so re-vendoring an unchanged index adds nothing to history;
+  a changed index adds about 14 MB each time.
 - `v1 · …`, `v2 · …` and `v3 · … (mobile)` were moved from the repo root into
   `dist/`, which is gitignored, so git reports their 105 tracked files as
   deleted. That deletion is unstaged on purpose: dropping them from git is the

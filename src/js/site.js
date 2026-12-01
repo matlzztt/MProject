@@ -18,7 +18,7 @@
   // words "live hardware temperatures". Each app now says what it actually is.
   const APPS={
     legends:{title:'Legends Codex',   badge:'Sample world', real:false},
-    wiki:   {title:'DF Wiki Search',  badge:'Demo corpus',  real:false},
+    wiki:   {title:'DF Wiki Search',  badge:'Real engine',  real:true},
     thermo: {title:'thermo-scout',    badge:'Mock-up',      real:false},
     gurps:  {title:'GURPS Sheet Migrator', badge:'Real package', real:true}
   };

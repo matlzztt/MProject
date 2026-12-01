@@ -11,6 +11,7 @@ nomenclature is an *output* of the build rather than the layout you work in.
     python build.py --dry-run           report, write nothing
 
     python build.py vendor-gurps        copy json2gcs out of its own repo
+    python build.py vendor-wiki         copy df-wiki-search + a trimmed index
     python build.py vendor-pyodide      download the Pyodide runtime
 
 Stdlib only, on purpose: the site has no dependencies and neither does this.
@@ -45,6 +46,9 @@ EXCLUDE_DIRS = {"__pycache__", ".git", "node_modules"}
 
 # Where json2gcs lives. Override with JSON2GCS_REPO.
 GURPS_REPO = Path(os.environ.get("JSON2GCS_REPO", r"C:\GURPS Sheet Migrator"))
+
+# Where df-wiki-search lives, with its built index. Override with DF_WIKI_REPO.
+WIKI_REPO = Path(os.environ.get("DF_WIKI_REPO", r"C:\DFProject\wiki"))
 
 # Pyodide: pinned, because "latest" is not a version.
 PYODIDE_VERSION = "0.28.0"
@@ -394,6 +398,97 @@ def make_three_way_sample(samples_dest: Path) -> dict:
     return {"files": ["samples/container/container-edited.gcs"], "edits": applied}
 
 
+# The namespaces the demo carries text for: search.py's own DEFAULT_NS (Main,
+# DF2014, Masterwork). Every page stays in the FTS index, so search covers all
+# 28,880; only these keep the body, links and categories needed to show a
+# snippet and open the article. Measured 2026-12-01: 13.7 MB gzipped, against
+# 24.5 MB for every body and 10.2 MB for none (which loses all snippets).
+WIKI_TEXT_NS = (0, 116, 1000)
+WIKI_MODULES = ("search.py", "schema.py")   # search.py imports only re, sqlite3, schema
+
+
+def vendor_wiki() -> None:
+    """Copy df-wiki-search's query layer and a trimmed copy of its index.
+
+    The code is copied byte-for-byte; the demo runs it, it does not imitate it.
+    The index is the project's own `df_wiki_v2.db` with text dropped outside
+    WIKI_TEXT_NS. The FTS5 index itself is untouched: it is external-content,
+    so blanking `articles` text does not change what MATCH finds or how bm25()
+    ranks it, only what snippet() can quote.
+    """
+    import gzip
+    import json as _json
+    import sqlite3
+    import tempfile
+
+    src_db = WIKI_REPO / "df_wiki_v2.db"
+    for need in (src_db, *(WIKI_REPO / m for m in WIKI_MODULES)):
+        if not need.is_file():
+            sys.exit(f"{need} not found\n"
+                     f"set DF_WIKI_REPO to the df-wiki-search checkout")
+
+    dest = SRC / "apps" / "wiki" / "vendor"
+    if dest.exists():
+        shutil.rmtree(dest)
+    (dest / "df_wiki_search").mkdir(parents=True)
+    for m in WIKI_MODULES:
+        shutil.copy2(WIKI_REPO / m, dest / "df_wiki_search" / m)
+
+    ns = ",".join(str(n) for n in WIKI_TEXT_NS)
+    keep = f"SELECT id FROM articles WHERE ns IN ({ns})"
+    trim = f"""
+        UPDATE articles SET raw_text = '';
+        UPDATE articles SET body_text = '' WHERE ns NOT IN ({ns});
+        DELETE FROM links WHERE from_id NOT IN ({keep});
+        DELETE FROM categories WHERE article_id NOT IN ({keep});
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp) / "wiki.db"
+        shutil.copyfile(src_db, work)
+        con = sqlite3.connect(work)
+        con.executescript(trim)
+        con.commit()
+        con.execute("VACUUM")
+        counts = {
+            "pages": con.execute("SELECT COUNT(*) FROM articles").fetchone()[0],
+            "indexed": con.execute("SELECT COUNT(*) FROM articles_fts_docsize").fetchone()[0],
+            "with_text": con.execute(
+                f"SELECT COUNT(*) FROM articles WHERE ns IN ({ns}) AND body_text <> ''").fetchone()[0],
+        }
+        con.close()
+        raw = work.read_bytes()
+    # mtime=0 keeps the bytes identical across rebuilds of the same source, so
+    # re-vendoring an unchanged index does not add a new 14 MB blob to git.
+    gz = gzip.compress(raw, 9, mtime=0)
+    (dest / "wiki.db.gz").write_bytes(gz)
+
+    version = re.search(r'__version__\s*=\s*"([^"]+)"',
+                        (WIKI_REPO / "_version.py").read_text(encoding="utf-8"))
+    manifest = {
+        "package": "df-wiki-search",
+        "version": version.group(1) if version else "unknown",
+        "commit": git_rev(WIKI_REPO, tuple(WIKI_MODULES)),
+        "vendored": dt.date.today().isoformat(),
+        "modules": list(WIKI_MODULES),
+        "index": {
+            "file": "wiki.db.gz",
+            "bytes_gzip": len(gz),
+            "bytes_raw": len(raw),
+            "sha256_gzip": hashlib.sha256(gz).hexdigest(),
+            "source": src_db.name,
+            "source_sha256": hashlib.sha256(src_db.read_bytes()).hexdigest(),
+            "text_namespaces": list(WIKI_TEXT_NS),
+            **counts,
+        },
+    }
+    (dest / "manifest.json").write_text(_json.dumps(manifest, indent=1), encoding="utf-8")
+    log(f"vendored df-wiki-search {manifest['version']} @ {manifest['commit']}: "
+        f"{counts['pages']:,} pages, {counts['indexed']:,} indexed, "
+        f"{counts['with_text']:,} with text")
+    log(f"        index {len(raw)/1e6:.1f} MB -> {len(gz)/1e6:.1f} MB gzip")
+    log(f"        -> {dest.relative_to(ROOT)}")
+
+
 def vendor_pyodide() -> None:
     """Download the pinned Pyodide runtime into vendor/ (outside src/).
 
@@ -448,7 +543,7 @@ def main() -> None:
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", nargs="?", default="build",
                    choices=["build", "check", "serve", "vendor-gurps",
-                            "vendor-pyodide"])
+                            "vendor-wiki", "vendor-pyodide"])
     p.add_argument("--version", type=int, help="version number (default: next)")
     p.add_argument("--label", help='parenthesised label, e.g. "mobile"')
     p.add_argument("--dry-run", action="store_true")
@@ -465,6 +560,8 @@ def main() -> None:
         serve()
     elif a.command == "vendor-gurps":
         vendor_gurps()
+    elif a.command == "vendor-wiki":
+        vendor_wiki()
     elif a.command == "vendor-pyodide":
         vendor_pyodide()
 

@@ -1,0 +1,26 @@
+{
+ "package": "df-wiki-search",
+ "version": "2.0.0",
+ "commit": "5220db2",
+ "vendored": "2026-12-01",
+ "modules": [
+  "search.py",
+  "schema.py"
+ ],
+ "index": {
+  "file": "wiki.db.gz",
+  "bytes_gzip": 13658829,
+  "bytes_raw": 29884416,
+  "sha256_gzip": "496a6b673ec5c1c80500f4b14f1d94c3a5c5ee8eaf31b56c3799e2ac732676a4",
+  "source": "df_wiki_v2.db",
+  "source_sha256": "090e5c2abe84cb3c927a24dfcbaf0e426d23dbc5a37c3eec3c4c8bede813de8d",
+  "text_namespaces": [
+   0,
+   116,
+   1000
+  ],
+  "pages": 28880,
+  "indexed": 9128,
+  "with_text": 4361
+ }
+}

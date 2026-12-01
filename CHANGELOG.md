@@ -3,6 +3,72 @@
 Versions are built from `src/` with `python build.py`. The folder name and the
 zip are build outputs; the source of truth is git.
 
+## v7 — 2026-12-01 (local, not shipped)
+
+P/02 runs the real engine. The wiki demo used to be a JavaScript stand-in over a
+49-page sample. It now runs df-wiki-search's own `search.py`, unmodified, in
+CPython compiled to WebAssembly, against the project's own FTS5 index: all
+9,128 searchable pages.
+
+### Added
+
+- **`build.py vendor-wiki`** copies `search.py` and `schema.py` byte-for-byte
+  from the df-wiki-search checkout (`DF_WIKI_REPO`, pinned at `5220db2`). It
+  then builds a trimmed copy of `df_wiki_v2.db`: `raw_text` is dropped, and
+  `body_text`, links and categories are kept only for Main, DF2014 and
+  Masterwork, the namespaces `search.py` searches by default. The FTS5 index
+  itself is untouched, so what MATCH finds and how bm25() ranks it are
+  identical to the source. It writes `vendor/wiki.db.gz` (13.7 MB, gzip with
+  `mtime=0` so rebuilds are byte-identical) and a manifest with the commit,
+  the source's sha256 and the index's sha256.
+- **`apps/wiki/bridge.js`** replaces `shim.js` and boots Pyodide 0.28 from the
+  same CDN as P/04. It streams the index with a progress bar, checks its
+  sha256 against the manifest, inflates it with `DecompressionStream`, and
+  routes the UI's `/api/*` calls to Python. It accepts an index the host has
+  already decompressed.
+- **`apps/wiki/api.py`** is the bridge. Search and article reading are
+  `search.search()` and `search.read_article()`. It adds only what the UI needs
+  that the library doesn't expose: per-namespace hit counts, the version
+  timeline, categories, links and backlinks, title suggestions, a random page
+  and the strata layout. All of it is plain SQL over the same database.
+- Older-version results and articles say their text isn't bundled, and link to
+  the page on dwarffortresswiki.org.
+- A credit line: wiki text from the Dwarf Fortress Wiki under GFDL & MIT (the
+  wiki's own footer wording, checked on the live site), and df-wiki-search
+  under GPL-3.0.
+
+### Fixed
+
+- **`B4`, `B4a`, properly this time.** v4 fixed them by relabelling. Now the
+  "Advanced FTS5" toggle is true: `NEAR(magma pump, 3)` returns 25 hits and
+  `base_title:magma` 14, and FTS5 syntax errors come back verbatim from
+  `search.py`. The P/02 note and the app badge ("Real engine") say what runs.
+- **`B8` (new, S1, live on v4).** The About slide said "**28,880** Wiki pages
+  searchable". The index holds **9,128**: 28,880 is every page in the dump,
+  including 5,535 redirects and the talk, file and template pages that
+  `schema.py` keeps out of FTS5 by design. It now reads 9,128. The P/02
+  headline, "28,880 pages from a 64 MB dump", is true and stays.
+
+### Checks
+
+- New static check **`wiki-engine`**: the vendored modules and index must be on
+  disk, the index must match the manifest's sha256, the page must load
+  `bridge.js`, and `shim.js`/`data.js` must stay gone. It was proven against a
+  corrupted index and a restored `shim.js`.
+- `no-false-claims`: "Advanced FTS5" is no longer banned, since it's true now.
+  Banned instead: the stand-in label "Drop boolean words", "JavaScript
+  stand-in", and the false 28,880 stat. Static checks: 11 on the source, 12 on
+  the release. Layout: 11. All pass.
+
+### Measured
+
+- Boot is about 8 s cold on localhost and about 3 s warm. Pyodide comes from
+  the CDN.
+- Release zip: **14.93 MB**, up from 1.97 MB. Shipping the index inside the zip
+  was the owner's call on 2026-12-01, over an external CDN.
+- Tested from the P/02 card on the built v7, and at phone width with no
+  sideways overflow.
+
 ## v6 — 2026-12-01 (local, not shipped)
 
 Tier 1: the tab rail has one source of truth, and `measure()` has one way in.

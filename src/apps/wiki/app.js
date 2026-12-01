@@ -8,6 +8,8 @@ const nsVar = (name) => `var(--ns-${String(name).replace(/[^A-Za-z0-9]/g, "")}, 
 const fmt = (n) => Number(n || 0).toLocaleString("en-US");
 const day = (ts) => (ts || "").slice(0, 10);
 const PAGE = 20;
+const wikiUrl = (t) => "https://dwarffortresswiki.org/index.php/" + encodeURI(String(t).replace(/ /g, "_"));
+const textNs = () => new Set((state.info && state.info.text_namespaces) || []);
 
 const state = {
   info: null,
@@ -165,6 +167,7 @@ function renderResults(res) {
     const w = r.score <= -50 ? 100 : Math.max(6, Math.round(100 * (top ? r.score / top : 0)));
     const snip = esc(r.snippet.replace(/(^|\s)#{2,6}\s+/g, "$1· ")).replace(/\*\*(.+?)\*\*/g, "<mark>$1</mark>");
     const open = state.article && state.article.toLowerCase() === r.title.toLowerCase();
+    const bundled = textNs().has(r.namespace);
     return `<li class="hit-card ${open ? "open" : ""}" data-i="${i}" data-title="${esc(r.title)}" style="--c:${nsVar(r.namespace)}">
       <div class="hit-body">
         <div class="hit-title">
@@ -172,10 +175,11 @@ function renderResults(res) {
           <h3>${esc(r.title.replace(/^[^:]+:(?=.)/, (m) => r.namespace === "Main" ? m : ""))}</h3>
           <span class="ns" style="--c:${nsVar(r.namespace)}">${esc(r.namespace)}</span>
         </div>
-        <p class="snip">${snip || "<i class='muted'>(matched on the title)</i>"}</p>
+        <p class="snip">${bundled ? (snip || "<i class='muted'>(matched on the title)</i>")
+          : "<i class='muted'>(text for older versions is not bundled in this demo; open it to read it on the wiki)</i>"}</p>
         <div class="hit-meta">
           <span>edited ${day(r.last_modified)}</span>
-          <span>${fmt(r.length)} chars</span>
+          <span>${bundled ? fmt(r.length) + " chars" : "text on the wiki"}</span>
           <span class="depth" title="score ${r.score}">relevance <i style="--w:${w}%"></i></span>
         </div>
       </div></li>`;
@@ -281,10 +285,13 @@ async function openArticle(title, push = true) {
         <button class="ghost" data-close title="Close (Esc)">close ✕</button>
       </div>
       <h1>${esc(base)}</h1>
-      <p class="sub"><span>${esc(a.title)}</span><span>edited ${day(a.last_modified)}</span><span>${fmt(a.length)} chars</span></p>
+      <p class="sub"><span>${esc(a.title)}</span><span>edited ${day(a.last_modified)}</span><span>${a.text_bundled === false ? "text on the wiki" : fmt(a.length) + " chars"}</span></p>
       ${a.redirected_from ? `<p class="redir">Redirected from <b>${a.redirected_from.map(esc).join(" → ")}</b></p>` : ""}
       ${tl}
-      <div class="prose">${a.body ? renderBody(a.body, a.links || []) : "<p class='muted'>This page has no text.</p>"}</div>
+      <div class="prose">${a.body ? renderBody(a.body, a.links || [])
+        : a.text_bundled === false
+          ? `<p class='muted'>This demo carries the full text of the current game (Main, DF2014, Masterwork) only, to keep the download to 13.7 MB. Older versions are searchable, but their text stays on the wiki: <a href="${wikiUrl(a.title)}" target="_blank" rel="noopener">read ${esc(a.title)} on dwarffortresswiki.org ↗</a></p>`
+          : "<p class='muted'>This page has no text.</p>"}</div>
       <div class="ledger">
         <div><h4 class="eyebrow">Categories</h4>${a.categories.length
           ? `<div class="tags">${a.categories.map((c) => `<button class="tag" data-q="${esc(c)}">${esc(c)}</button>`).join("")}</div>`
