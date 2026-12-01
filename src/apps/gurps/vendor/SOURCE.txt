@@ -1,0 +1,25 @@
+json2gcs vendored from C:\GURPS Sheet Migrator
+commit: bf6494a
+vendored: 2026-11-30
+skipped: __main__.py, gui.py (tkinter / multiprocessing do not exist in Pyodide)
+files:
+  __init__.py
+  apply.py
+  cli.py
+  data/default.gcs
+  fields.py
+  foundry.py
+  gcs.py
+  jsonio.py
+  reconcile.py
+  report.py
+  schema.py
+  store.py
+  synthesize.py
+  tid.py
+  samples/sturm/sturm.foundry.json
+  samples/sturm/sturm.gcs
+  samples/container/container.foundry.json
+  samples/container/container-played.foundry.json
+  samples/container/container.gcs
+  samples/container/container-edited.gcs

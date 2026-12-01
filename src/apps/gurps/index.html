@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GURPS Sheet Migrator</title>
+<meta name="description" content="Foundry VTT exports merged back into GCS character sheets, by the real json2gcs package running in your browser.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<header class="bar">
+  <span class="title">GURPS Sheet&nbsp;Migrator</span>
+  <span class="prov" id="prov" title="This page runs the project's own Python package, unmodified.">
+    <b class="dot" id="dot"></b><span id="prov-text">starting…</span>
+  </span>
+</header>
+
+<main class="wrap">
+
+  <!-- ---------------------------------------------------------- inputs -->
+  <section class="panel inputs">
+    <h1>Merge a Foundry export back into a GCS sheet</h1>
+    <p class="lede">
+      Foundry VTT can import a GCS character sheet, but never export back to one.
+      This closes the loop. Pick a sample or drop your own files — nothing is
+      uploaded, the conversion happens on this page.
+    </p>
+
+    <div class="samples" role="group" aria-label="Sample cases">
+      <button class="sample" data-sample="sturm" type="button">
+        <b>Sturm</b>
+        <span>Two-way. Export vs. the sheet it came from.</span>
+      </button>
+      <button class="sample" data-sample="container" type="button">
+        <b>Container</b>
+        <span>Three-way. Played in Foundry <em>and</em> edited in GCS.
+        <i>Constructed — the repo ships no such pair.</i></span>
+      </button>
+    </div>
+
+    <div class="slots">
+      <label class="slot" data-slot="foundry">
+        <span class="k">Foundry export</span>
+        <span class="v" id="n-foundry">no file</span>
+        <input type="file" accept=".json,application/json" id="f-foundry" hidden>
+        <span class="pick">choose .json</span>
+      </label>
+      <label class="slot" data-slot="sheet">
+        <span class="k">Base GCS sheet</span>
+        <span class="v" id="n-sheet">no file</span>
+        <input type="file" accept=".gcs,.json" id="f-sheet" hidden>
+        <span class="pick">choose .gcs</span>
+      </label>
+      <label class="slot opt" data-slot="ancestor">
+        <span class="k">Snapshot <i>(optional)</i></span>
+        <span class="v" id="n-ancestor">no file</span>
+        <input type="file" accept=".gcs,.json" id="f-ancestor" hidden>
+        <span class="pick">choose .gcs</span>
+      </label>
+    </div>
+    <p class="note">
+      The snapshot is the sheet as it stood when Foundry imported from it. With
+      it the merge is <b>three-way</b>, which is the only way to tell an edit
+      made in play from one made in GCS afterwards — without it, the second kind
+      is silently reverted.
+    </p>
+
+    <div class="actions">
+      <button class="run" id="run" type="button" disabled>Reconcile</button>
+      <button class="ghost" id="download" type="button" hidden>Download merged .gcs</button>
+    </div>
+    <p class="err" id="err" hidden></p>
+  </section>
+
+  <!-- --------------------------------------------------------- results -->
+  <section class="panel out" id="out" hidden>
+    <div class="tiles" id="tiles"></div>
+
+    <div class="verdicts" id="verdicts"></div>
+
+    <details class="raw" id="raw-wrap">
+      <summary>The package's own report, verbatim</summary>
+      <pre id="raw"></pre>
+    </details>
+  </section>
+
+  <section class="panel boot" id="boot">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="boot-text">Downloading Python…</p>
+    <p class="boot-note">
+      A real CPython build is starting in this tab so the demo can run the
+      actual <code>json2gcs</code> package rather than an imitation of it.
+      About 6&nbsp;MB, once.
+    </p>
+  </section>
+
+</main>
+
+<footer class="foot">
+  <span id="src-note">json2gcs — loading…</span>
+  <a href="https://github.com/matlzztt/gurps-sheet-migrator" target="_blank" rel="noopener">github.com/matlzztt/gurps-sheet-migrator ↗</a>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

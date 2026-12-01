@@ -1,0 +1,211 @@
+# Changelog
+
+Versions are built from `src/` with `python build.py`. The folder name and the
+zip are build outputs; the source of truth is git.
+
+## v4 — 2026-11-30 (built, not shipped)
+
+First build from the new spine.
+
+> **Worth shipping.** Production currently serves v3 — `css/site.css` from
+> mvltt.com is byte-identical to this repo's v3 copy — which means `A2` is live:
+> the nav does not stick at all, and the stack geometry degrades after any
+> resize while scrolled. Measured there: `.nav` bounding top `-1502` at
+> scrollY 1500, `body` computed `overflow-y: auto`. v4 fixes it.
+>
+> Shipping is manual and happens outside this repository: a correctly-named
+> folder goes into the project's Google Drive folder. `build.py` produces that
+> folder; it cannot deliver it, and nothing here touches the live site.
+
+### The foundation
+
+- **`src/` is now the site.** One copy, edited in place. Versions are commits,
+  not directory trees. v1–v3 stay on disk for reference and can be dropped once
+  this build is live (`S1`).
+- **`build.py`** — stdlib only, no dependencies, matching the rest of the
+  project. Copies `src/` → `dist/v{N} · {date}{(label)}/`, stamps the build,
+  writes `mvltt-site.zip` with the same `mvltt-site/` root the pipeline already
+  expects, then **verifies the zip is byte-identical to the folder beside it**
+  and fails the build if it is not (`G6` is now enforced rather than observed).
+- **Every page carries `<meta name="build">`.** You can now look at mvltt.com
+  and know which version is live, which you could not before (`S10`, `S14`).
+- `.gitignore` for `dist/`, `vendor/` and databases (`S9`, partly).
+
+### Fixed
+
+- **`A1`** — the portrait's white background no longer paints over the ghost
+  wordmark and the logo. `mix-blend-mode:multiply` moved from the `<img>`, which
+  sits inside the stacking context `.obj` creates, to `.o-portrait`, which does
+  not. The lasting fix is still to re-export both portraits with an alpha
+  channel; multiply cannot work at all on the dark slides.
+- **`A2`** — `body{overflow-x:hidden}` removed, so `html{overflow-x:clip}` no
+  longer turns `<body>` into the scroll container. The sticky nav pins again and
+  the stacked-slides mechanic runs. `navh()` is now derived from the nav's own
+  height and sticky offset instead of being measured mid-scroll, which is what
+  turned one CSS line into eleven sections with `top:-1442px` (`S3`).
+- **`B5`** — the app view's badge was a hard-coded green "Live" for every app,
+  next to the words "live hardware temperatures". Each app now states what it
+  is: *Sample world*, *Demo corpus*, *Mock-up*, *Real package*. Green is
+  reserved for the last of those.
+
+### Added — P/04 runs for real
+
+`apps/gurps/` runs **the actual `json2gcs` package**, unmodified, on CPython
+compiled to WebAssembly. Not a reimplementation: the 14 vendored modules are
+byte copies of `matlzztt/gurps-sheet-migrator@bf6494a`, and the page reports
+that commit in its own footer.
+
+- `build.py vendor-gurps` copies the package out of its own repository and
+  pins the commit, so the demo cannot drift from the project it claims to be.
+  `gui.py` and `__main__.py` are skipped — tkinter and multiprocessing do not
+  exist in Pyodide, and the conversion path needs neither.
+- `run.py` is a bridge, not an implementation. It arranges inputs and
+  serialises results; every verdict on the page is decided by the package. The
+  text report is `report.render()` verbatim.
+- Two samples. **Sturm** is two-way and says so, including that "superseded" is
+  empty because nothing could tell rather than because there were none.
+  **Container** is three-way and shows a real conflict (`Arrow.quantity`: sheet
+  12, export 4, both from 10) and a real superseded row (`Backpack.quantity`,
+  which a two-way merge would silently revert to 1).
+  The repository ships no sheet-edited-after-export pair, so `build.py`
+  constructs one with two recorded edits, and the page labels it as constructed.
+- Files never leave the tab. Drag your own, or download the merged `.gcs`.
+
+### The Pyodide runtime loads from a CDN — a decision, not an oversight
+
+Self-hosting was built and tested first, and then deliberately reverted.
+
+| | self-hosted | CDN (chosen) |
+|---|---|---|
+| release zip | 7.66 MB | **1.92 MB** |
+| release folder | 15.56 MB | **3.32 MB** |
+| third-party runtime dependency | none | jsdelivr |
+| runtime over the wire | ~5.1 MB from mvltt.com | ~5.1 MB from jsdelivr |
+
+Releases are uploaded to Drive by hand, so a 4x larger artefact is a real cost
+every single release, paid against a dependency risk that is reversible in one
+line. Verified after the revert, with cache bypassed: the runtime comes from
+`cdn.jsdelivr.net`, `/vendor/pyodide/` returns 404, and the demo still produces
+1 conflict and 1 superseded row.
+
+`python build.py vendor-pyodide` still downloads the pinned 0.28.0, now into
+`vendor/` at the repo root — outside `src/`, so it is never in a release until
+someone chooses to put it there. The two steps to switch are written at the top
+of `src/apps/gurps/app.js`.
+
+`.gitignore`'s rule is `/vendor/` **with a leading slash**: a bare `vendor/`
+also matches `src/apps/gurps/vendor/`, which holds the vendored json2gcs
+package and must be tracked. Without it a fresh clone builds a demo with no
+package in it. The release is checked for this — 14 json2gcs modules present,
+zero Pyodide files.
+
+Still external either way: JetBrains Mono from Google Fonts, in both the site
+shell and this app.
+
+### The copy now matches the code
+
+Every remaining top-severity finding was the site saying something untrue.
+All of them are fixed; **zero open S1s**.
+
+- **P/05 thermo-scout** (`B1`, `B2`) — "v0.4 adds a full-screen dashboard with
+  live graphs" became "released at v1.0.0 in 2024; a full-screen TUI and live
+  graphs are still on its to-do list". The browser piece is labelled **an
+  interface mock-up, not the program**, and says plainly that nothing reads
+  hardware because a browser cannot. Inside the app, `v0.4` and "live hardware
+  temperatures" are gone, `DEMO DATA` reads `NOT REAL SENSORS`, and the source
+  comment no longer claims a port from a `ui.c` that does not exist.
+- **P/01 Legends** (`B3`) — "the real Legends Codex front end" became "a front
+  end I built over this database", with the Codex named as separate work that
+  does not live in that repository yet. Legends is a product; it should get its
+  own repo.
+- **P/02 wiki** (`B4`, `B4a`) — the note now says the repository has no browser
+  front end, that the demo searches a **49-page sample** rather than the 28,880
+  on the slide above it, and that ranking is a JavaScript stand-in for the FTS5
+  query layer. The "Advanced FTS5" switch, which could not pass anything to an
+  FTS5 that is not there, is now "Drop boolean words" and says so.
+- **P/03 rulebook search** (`B6`, `B7`) — the diagram claimed RRF fused BM25
+  with vectors and gave GURPS an errata layer it has not got. It now shows the
+  **0.8 / 0.2 blend**, with the caption separating that from RRF-across-
+  rephrasings. Both repositories are linked. And the slide shows the real
+  held-out eval table, including the row that is not flattering:
+
+  | V5 · dm-project | hit@1 | hit@3 |
+  |---|---|---|
+  | Look up a term by name | 100% | 100% |
+  | Define a term only a supplement covers | 100% | 100% |
+  | Define a core-rulebook term | 70% | 100% |
+  | **A question in your own words** | **0%** | **11%** |
+
+  Plus why the weights are 0.8/0.2 (hit@5 falls to 0.31 at pure dense; a stat
+  table states each fact once and embeds badly) and why there is no live demo
+  (the corpora are the books). Decided: P/03 shows the method, P/05 stays a
+  mock-up, thermo is a mock-up and Legends is a product.
+
+### Also fixed
+
+- **`S18`** — removing `body{overflow-x:hidden}` for `A2` left an 11px
+  horizontal overflow on mobile that v3 did not have. `body{overflow-x:clip}`
+  contains it **without** making body a scroll container, so the sticky nav
+  still works. `clip` and `hidden` are not interchangeable; that distinction is
+  the whole of `A2`.
+
+### A floor of checks (`S8`)
+
+`A2` shipped because nothing in the project could notice it. Now something can.
+
+**`checks/static.py`** — stdlib only, run by `build.py` before and after it
+writes. A new failure stops the build and nothing is written.
+
+| check | exists because |
+|---|---|
+| `no-false-claims` | eight strings from the `B` series must not come back |
+| `body-overflow` | `overflow-x:hidden` on body is `A2`; `clip` is not (`S18`) |
+| `rail-geometry` | `SL()`/`LT()` in JS must match `.tab.on` heights in CSS (`S2`) |
+| `app-registry` | the app list is written in three places and they must agree (`S7`) |
+| `vendor-complete` | a gitignore rule once hid the whole json2gcs package |
+| `demos-labelled` | every app card must carry a note saying what it is |
+| `one-h1`, `meta-description`, `og-image` | `A7`, `A8` — known-open, reported each run |
+| `repo-links` | every repository the site points at must resolve |
+| `build-stamped` | releases only; `S10` |
+
+**`checks/layout.html`** — nine assertions that only hold once the page has laid
+out and been scrolled, driven in an iframe at desktop and mobile widths. No
+dependencies: `python build.py serve`, then open the page. It covers
+`nav-sticks`, `body-not-scroller`, `measure-is-stable`, `portrait-blend`,
+horizontal overflow at both widths, and that the stack actually engages with
+believable offsets.
+
+**They were tested against the bug.** Reintroducing `body{overflow-x:hidden}`
+makes the build exit 1 and write nothing, and makes `nav-sticks` report
+`-1502px` — the number production shows today. Worth recording: the *first*
+draft of `nav-sticks` **passed** on that bug, because `win.scrollTo` does
+nothing when body is the scroll container, so the nav looked pinned simply
+because the page had not moved. A `page-scrolls` precondition now proves the
+page moved before anything about scrolling is measured. An untested check is a
+decoration.
+
+`known.json` holds the failures that are open findings rather than regressions.
+If one starts passing, the runner says so and names the `BUGS.md` id to close.
+
+### Known, not yet done
+
+- `A7` (no `<h1>`) and `A8` (no description, OG tags or canonical) are recorded
+  in `checks/known.json` and reported on every build.
+- Tier 1 (the duplicated rail constants) and Tier 2 (content as data) are not
+  started. 23 findings remain open; see [BUGS.md](BUGS.md).
+- P/01, P/02 and P/05 are described accurately now, but Legends and the wiki UI
+  are still pieces of work that live only here rather than in their own repos.
+
+## v3 — 2026-11-30 (live)
+
+Mobile work, `<!doctype>`/`<head>`/`<body>` added, stack mode made desktop-only.
+**Introduced `A2`**, which is what is currently live.
+
+## v2 — 2026-11-29
+
+Thermo app: JetBrains Mono inlined (20 KB → 736 KB), braille glyph alignment
+fixed.
+
+## v1 — 2026-11-29
+
+First recorded version.

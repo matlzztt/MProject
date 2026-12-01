@@ -1,0 +1,29 @@
+{
+ "package": "json2gcs",
+ "commit": "bf6494a",
+ "vendored": "2026-11-30",
+ "modules": [
+  "__init__.py",
+  "apply.py",
+  "cli.py",
+  "data/default.gcs",
+  "fields.py",
+  "foundry.py",
+  "gcs.py",
+  "jsonio.py",
+  "reconcile.py",
+  "report.py",
+  "schema.py",
+  "store.py",
+  "synthesize.py",
+  "tid.py"
+ ],
+ "samples": [
+  "container/container-edited.gcs",
+  "container/container-played.foundry.json",
+  "container/container.foundry.json",
+  "container/container.gcs",
+  "sturm/sturm.foundry.json",
+  "sturm/sturm.gcs"
+ ]
+}

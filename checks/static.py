@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Static checks over src/. Stdlib only; run by build.py before it writes.
+
+These are a floor, not a test suite. Each one exists because something actually
+went wrong: the ids in brackets are findings in BUGS.md. A check that has never
+caught anything is a check worth deleting.
+
+    python checks/static.py            # check src/
+    python checks/static.py --offline  # skip the checks that need the network
+    python checks/static.py --path X   # check a built tree instead
+
+Exit code 1 means a NEW failure. Failures listed in checks/known.json are
+reported and tolerated - they are open findings, not regressions. If a known
+failure starts passing, that is also reported, so the list cannot rot.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import urllib.error
+import urllib.request
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+KNOWN = Path(__file__).resolve().parent / "known.json"
+
+# Strings that were on the site and were not true. They must not come back.
+# Each maps to the finding that removed it.
+BANNED = {
+    "v0.4": "B1 - thermo-scout has no v0.4; the dashboard is an open to-do",
+    "the real Legends Codex front end": "B3 - that repo has no front end",
+    "the real web UI": "B4 - df-wiki-search has no web UI",
+    "Advanced FTS5": "B4a - the demo has no FTS5 to pass a query to",
+    "ported from its curses UI": "B2 - there is no ui.c upstream",
+    "demo generator (sensor.c)": "B2 - sensor.c reads real chips; there is no demo generator",
+    "fused through reciprocal rank fusion": "B6 - BM25/dense are blended 0.8/0.2; RRF fuses rephrasings",
+    "live hardware temperatures": "B1/B2 - nothing on this page reads hardware",
+}
+# Files whose comments may legitimately quote a banned string while explaining it.
+BANNED_EXEMPT = {"js/site.js"}
+
+results: list[tuple[str, bool, str]] = []
+
+
+def check(cid: str, ok: bool, detail: str = "") -> None:
+    results.append((cid, ok, detail))
+
+
+def read(base: Path, rel: str) -> str:
+    return (base / rel).read_text(encoding="utf-8")
+
+
+# ----------------------------------------------------------------- checks
+
+
+def no_banned_strings(base: Path) -> None:
+    """[B1-B6] The copy pass must not quietly regress."""
+    hits = []
+    for f in sorted(base.rglob("*")):
+        if f.suffix.lower() not in {".html", ".js", ".css"} or not f.is_file():
+            continue
+        rel = f.relative_to(base).as_posix()
+        if rel in BANNED_EXEMPT:
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace")
+        for needle, why in BANNED.items():
+            if needle in text:
+                hits.append(f"{rel}: {needle!r} - {why}")
+    check("no-false-claims", not hits, "; ".join(hits))
+
+
+def body_is_not_a_scroll_container(base: Path) -> None:
+    """[A2, S18] `overflow-x:hidden` on body makes it the scroll container,
+    which silently kills every position:sticky child. `clip` does not."""
+    css = read(base, "css/site.css")
+    m = re.search(r"^body\{([^}]*)\}", css, re.M)
+    if not m:
+        return check("body-overflow", False, "no top-level body{} rule found")
+    decls = m.group(1)
+    bad = "overflow-x:hidden" in decls or "overflow:hidden" in decls
+    check("body-overflow", not bad,
+          "body declares overflow-x:hidden - use clip" if bad else "")
+
+
+def rail_geometry_agrees(base: Path) -> None:
+    """[S2] The tab rail's heights live in CSS and in JS. They must match."""
+    css = read(base, "css/site.css")
+    js = read(base, "js/site.js")
+    # base rules only - drop @media blocks and the :hover variants
+    flat = re.sub(r"@media[^{]*\{(?:[^{}]|\{[^}]*\})*\}", "", css)
+    flat = "\n".join(l for l in flat.split("\n") if ":hover" not in l)
+
+    def css_px(selector: str) -> int | None:
+        m = re.search(re.escape(selector) + r"\{[^}]*height:(\d+)px", flat)
+        return int(m.group(1)) if m else None
+
+    m = re.search(r"const SL=\(\)=>(\d+),\s*LT=\(\)=>(\d+)", js)
+    if not m:
+        return check("rail-geometry", False, "SL/LT not found in site.js")
+    sl, lt = int(m.group(1)), int(m.group(2))
+    c_sl, c_lt = css_px(".tab.on"), css_px(".tab.on.last")
+    problems = []
+    if c_sl != sl:
+        problems.append(f"SL()={sl} but .tab.on height={c_sl}px")
+    if c_lt != lt:
+        problems.append(f"LT()={lt} but .tab.on.last height={c_lt}px")
+    check("rail-geometry", not problems, "; ".join(problems))
+
+
+def app_registry_agrees(base: Path) -> None:
+    """[S7] The app list is written in three places. They must agree."""
+    html = read(base, "index.html")
+    js = read(base, "js/site.js")
+    in_js = set(re.findall(r"^\s{4}(\w+):\s*\{title:", js, re.M))
+    on_disk = {p.name for p in (base / "apps").iterdir() if p.is_dir()}
+    linked = set(re.findall(r'<a class="app-card" href="#(\w+)"', html))
+    problems = []
+    for key in sorted(in_js - on_disk):
+        problems.append(f"APPS has {key!r} but apps/{key}/ does not exist")
+    for key in sorted(on_disk - in_js):
+        problems.append(f"apps/{key}/ exists but APPS does not list it")
+    for key in sorted(linked - in_js):
+        problems.append(f"a card links #{key} but APPS does not list it")
+    for key in sorted(in_js - linked):
+        problems.append(f"APPS lists {key!r} but no card links to it")
+    for key in sorted(in_js & on_disk):
+        if not (base / "apps" / key / "index.html").is_file():
+            problems.append(f"apps/{key}/index.html missing")
+    check("app-registry", not problems, "; ".join(problems))
+
+
+def vendored_package_is_complete(base: Path) -> None:
+    """A gitignore rule once matched src/apps/gurps/vendor/ and would have
+    shipped the demo with no package in it. Check the manifest against disk."""
+    man = base / "apps" / "gurps" / "vendor" / "manifest.json"
+    if not man.is_file():
+        return check("vendor-complete", False, "manifest.json missing")
+    data = json.loads(man.read_text(encoding="utf-8"))
+    pkg = man.parent / "json2gcs"
+    missing = [m for m in data["modules"] if not (pkg / m).is_file()]
+    samples = man.parent / "samples"
+    missing += ["samples/" + s for s in data["samples"] if not (samples / s).is_file()]
+    check("vendor-complete", not missing,
+          f"{len(missing)} file(s) in the manifest are not on disk: {missing[:4]}")
+
+
+def every_demo_is_labelled(base: Path) -> None:
+    """Every app card must carry a note saying what the thing behind it is.
+    This is what the whole B series was about."""
+    html = read(base, "index.html")
+    cards = len(re.findall(r'<a class="app-card"', html))
+    notes = len(re.findall(r'<p class="demo-note', html))
+    check("demos-labelled", cards == notes and cards > 0,
+          f"{cards} app card(s) but {notes} demo note(s)")
+
+
+class _Head(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__()
+        self.h1 = 0
+        self.metas: dict[str, str] = {}
+        self.title = False
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == "h1":
+            self.h1 += 1
+        elif tag == "title":
+            self.title = True
+        elif tag == "meta":
+            key = a.get("name") or a.get("property")
+            if key:
+                self.metas[key.lower()] = a.get("content", "")
+
+
+def document_head(base: Path, built: bool) -> None:
+    """[A7, A8] One h1, a description, and something to show when shared."""
+    p = _Head()
+    p.feed(read(base, "index.html"))
+    check("one-h1", p.h1 == 1, f"found {p.h1} <h1> elements")
+    check("meta-description", bool(p.metas.get("description", "").strip()),
+          "no meta[name=description]")
+    check("og-image", bool(p.metas.get("og:image", "").strip()),
+          "no og:image - the site previews as a bare URL when shared")
+    if built:
+        # src/ has no stamp by design - build.py injects it (S10).
+        check("build-stamped", bool(p.metas.get("build", "").strip()),
+              "the build did not inject <meta name=build>")
+
+
+def repo_links_resolve(base: Path, offline: bool) -> None:
+    """Every repository the site points at must exist."""
+    if offline:
+        return
+    html = read(base, "index.html")
+    urls = sorted(set(re.findall(r'href="(https://github\.com/[^"]+)"', html)))
+    bad = []
+    for u in urls:
+        try:
+            req = urllib.request.Request(u, method="HEAD",
+                                         headers={"User-Agent": "mvltt-checks"})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                if r.status >= 400:
+                    bad.append(f"{u} -> {r.status}")
+        except urllib.error.HTTPError as e:
+            bad.append(f"{u} -> {e.code}")
+        except Exception as e:  # network down; do not fail the build for that
+            return check("repo-links", True, f"skipped ({e.__class__.__name__})")
+    check("repo-links", not bad, "; ".join(bad) + f" (of {len(urls)} checked)")
+
+
+# ------------------------------------------------------------------- main
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--path", default=str(ROOT / "src"))
+    ap.add_argument("--offline", action="store_true")
+    ap.add_argument("--built", action="store_true",
+                    help="the path is a built tree, so expect a build stamp")
+    a = ap.parse_args()
+    base = Path(a.path)
+    if not (base / "index.html").is_file():
+        print(f"no index.html under {base}")
+        return 1
+
+    no_banned_strings(base)
+    body_is_not_a_scroll_container(base)
+    rail_geometry_agrees(base)
+    app_registry_agrees(base)
+    vendored_package_is_complete(base)
+    every_demo_is_labelled(base)
+    document_head(base, a.built)
+    repo_links_resolve(base, a.offline)
+
+    known = json.loads(KNOWN.read_text(encoding="utf-8")) if KNOWN.is_file() else {}
+    new_failures, fixed = [], []
+    print(f"checks on {base}")
+    for cid, ok, detail in results:
+        if ok:
+            print(f"  PASS  {cid}")
+            if cid in known:
+                fixed.append(cid)
+        elif cid in known:
+            print(f"  known {cid}  ({known[cid]}){(' - ' + detail) if detail else ''}")
+        else:
+            print(f"  FAIL  {cid}  {detail}")
+            new_failures.append(cid)
+
+    if fixed:
+        print()
+        for cid in fixed:
+            print(f"  {cid} now passes - remove it from checks/known.json "
+                  f"and close {known[cid].split()[0]} in BUGS.md")
+    if new_failures:
+        print(f"\n{len(new_failures)} new failure(s): {', '.join(new_failures)}")
+        return 1
+    n_known = sum(1 for cid, ok, _ in results if not ok)
+    print(f"\nall {len(results)} checks accounted for ({n_known} known-open)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

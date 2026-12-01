@@ -1,0 +1,22 @@
+# Build output - regenerate with: python build.py
+/dist/
+
+# The Pyodide runtime: 12.2 MB of binaries, reproducible with
+#   python build.py vendor-pyodide
+# Kept outside src/ so it is not in the release; the demo loads Pyodide from a
+# CDN by default. Note the LEADING SLASH: a bare `vendor/` would also swallow
+# src/apps/gurps/vendor/, which holds the vendored json2gcs package and MUST be
+# tracked - without it a fresh clone builds a demo with no package in it.
+/vendor/
+
+# Demo databases are build artefacts of the projects they come from
+*.db
+*.db-wal
+*.db-shm
+
+__pycache__/
+*.pyc
+*.bak
+.DS_Store
+Thumbs.db
+desktop.ini

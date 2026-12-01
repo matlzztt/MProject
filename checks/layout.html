@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mvltt layout checks</title>
+<style>
+  :root{--bg:#0A0A0B;--ink:#F2F2F4;--mute:#8A8A93;--line:#232327;--ok:#00C48C;--bad:#FF2A12;--warn:#FFC400;
+        --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 var(--mono);display:flex;min-height:100vh}
+  .panel{width:min(560px,46vw);padding:22px;border-right:1px solid var(--line);overflow:auto;height:100vh}
+  h1{font-size:16px;margin:0 0 4px}
+  .sub{color:var(--mute);font-size:12px;margin:0 0 18px}
+  .bar{display:flex;gap:8px;align-items:center;margin:0 0 16px;flex-wrap:wrap}
+  button{all:unset;cursor:pointer;border:1px solid var(--line);padding:7px 14px;border-radius:999px;font:11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--ink)}
+  button:hover{border-color:var(--ok)}
+  input{background:#121214;border:1px solid var(--line);color:var(--ink);font:12px var(--mono);padding:7px 10px;border-radius:6px;flex:1;min-width:140px}
+  .tally{font-size:12px;color:var(--mute);margin:0 0 12px}
+  .tally b.ok{color:var(--ok)}.tally b.bad{color:var(--bad)}
+  .c{border-top:1px solid var(--line);padding:11px 0}
+  .c .h{display:flex;gap:10px;align-items:baseline}
+  .c .s{font-size:10px;letter-spacing:.1em;text-transform:uppercase;flex:none;width:52px}
+  .c.pass .s{color:var(--ok)}.c.fail .s{color:var(--bad)}.c.skip .s{color:var(--warn)}
+  .c .n{font-weight:700}
+  .c .w{color:var(--mute);font-size:11px;margin:4px 0 0 62px}
+  .c .d{font-size:12px;margin:5px 0 0 62px;color:var(--ink);overflow-wrap:anywhere}
+  .c.fail .d{color:var(--bad)}
+  .stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:18px;gap:10px;overflow:auto}
+  .stage p{margin:0;color:var(--mute);font-size:11px}
+  iframe{border:1px solid var(--line);background:#fff;flex:none}
+</style>
+</head>
+<body>
+
+<div class="panel">
+  <h1>Layout checks</h1>
+  <p class="sub">What <code>checks/static.py</code> cannot see: things that are only true once the page has laid out and been scrolled. Each one exists because it broke.</p>
+  <div class="bar">
+    <input id="target" value="../src/index.html">
+    <button id="run" type="button">Run</button>
+  </div>
+  <p class="tally" id="tally">idle</p>
+  <div id="out"></div>
+</div>
+
+<div class="stage">
+  <p id="stagelabel">desktop 1280 &times; 860</p>
+  <iframe id="desk" width="1280" height="860" title="site under test, desktop"></iframe>
+  <p>mobile 375 &times; 760</p>
+  <iframe id="mob" width="375" height="760" title="site under test, mobile"></iframe>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const out = $('out');
+  let checks = [];
+
+  const add = (name, state, why, detail) => {
+    checks.push(state);
+    const d = document.createElement('div');
+    d.className = 'c ' + state;
+    d.innerHTML = '<div class="h"><span class="s">' + state + '</span><span class="n"></span></div>' +
+                  '<div class="w"></div><div class="d"></div>';
+    d.querySelector('.n').textContent = name;
+    d.querySelector('.w').textContent = why;
+    d.querySelector('.d').textContent = detail || '';
+    out.appendChild(d);
+  };
+  const ok   = (n, why, d) => add(n, 'pass', why, d);
+  const bad  = (n, why, d) => add(n, 'fail', why, d);
+  const skip = (n, why, d) => add(n, 'skip', why, d);
+  const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+  function load(frame, src) {
+    return new Promise((res, rej) => {
+      frame.onload = () => res(frame.contentWindow);
+      frame.onerror = () => rej(new Error('could not load ' + src));
+      frame.src = src;
+    });
+  }
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function run() {
+    out.textContent = '';
+    checks = [];
+    $('tally').textContent = 'running…';
+    const target = $('target').value.trim();
+    let win, mwin;
+    try {
+      // The site has a 2.4 s intro and a setTimeout(measure, 2600); let both land.
+      [win, mwin] = await Promise.all([
+        load($('desk'), target + '?check=desk&t=' + Date.now()),
+        load($('mob'), target + '?check=mob&t=' + Date.now()),
+      ]);
+      for (const w of [win, mwin]) {
+        w.__checkErrors = [];
+        w.addEventListener('error', (e) => w.__checkErrors.push(e.message));
+        w.addEventListener('unhandledrejection', (e) => w.__checkErrors.push(String(e.reason)));
+      }
+      await wait(3200);
+    } catch (e) {
+      bad('load', 'the page under test must load at all', String(e));
+      return tally();
+    }
+
+    const doc = win.document, mdoc = mwin.document;
+    const nav = doc.querySelector('.nav');
+    const secs = [...doc.querySelectorAll('body > .sl')];
+
+    // --- A2 -------------------------------------------------------------
+    // The regression that shipped: body became the scroll container, so the
+    // sticky nav stopped pinning and measure() wrote a huge negative `top`
+    // onto every section.
+    // Scroll by every means the page might be using, then PROVE it moved.
+    // When body is the scroll container, win.scrollTo is a no-op in a frame -
+    // the nav then looks pinned simply because nothing scrolled, and a naive
+    // check passes on the very bug it exists to catch.
+    const probe = secs[secs.length - 1] || doc.body;
+    const probeBefore = probe.getBoundingClientRect().top;
+    // `behavior: instant` on purpose: site.css sets html{scroll-behavior:smooth},
+    // so a plain scrollTo animates and a check that measures straight after it
+    // reads a page that has barely moved.
+    win.scrollTo({ top: 1500, left: 0, behavior: 'instant' });
+    if (doc.scrollingElement) doc.scrollingElement.scrollTop = 1500;
+    doc.body.scrollTop = 1500;
+    await wait(400);
+    const moved = probeBefore - probe.getBoundingClientRect().top;
+    if (moved < 100) {
+      bad('page-scrolls', 'A2 - the page must actually scroll; if body became ' +
+        'the scroll container, the viewport does not move and every later ' +
+        'check is measuring a page at rest',
+        'asked for 1500px, the page moved ' + Math.round(moved) + 'px');
+    } else {
+      ok('page-scrolls', 'the page must actually scroll before anything is ' +
+        'measured about scrolling', 'moved ' + Math.round(moved) + 'px');
+      const navTop = nav.getBoundingClientRect().top;
+      (near(navTop, 0, 6) ? ok : bad)('nav-sticks',
+        'A2 - with the page scrolled, the nav must still be pinned at the top',
+        'nav bounding top = ' + Math.round(navTop) + 'px (want ~0)');
+    }
+
+    const bodyOv = win.getComputedStyle(doc.body).overflowY;
+    (bodyOv !== 'auto' && bodyOv !== 'scroll' ? ok : bad)('body-not-scroller',
+      'A2 - body must not become the scroll container, or every sticky child dies',
+      'computed body overflow-y = ' + bodyOv);
+
+    // --- A2, the second half --------------------------------------------
+    // measure() reads geometry and writes it back. Re-running it while
+    // scrolled must not change the answer.
+    const before = secs.map((s) => s.style.top);
+    win.dispatchEvent(new win.Event('resize'));
+    await wait(400);
+    const after = secs.map((s) => s.style.top);
+    const drifted = before.map((t, i) => [i, t, after[i]]).filter(([, a, b]) => a !== b);
+    (drifted.length === 0 ? ok : bad)('measure-is-stable',
+      'A2/S3 - re-measuring while scrolled must not move the sections',
+      drifted.length ? drifted.slice(0, 4).map(([i, a, b]) => `#${i}: ${a} -> ${b}`).join('; ')
+                     : before.length + ' section tops unchanged after a scrolled resize');
+
+    // --- A1 --------------------------------------------------------------
+    const wrap = doc.querySelector('.cover .o-portrait');
+    const pimg = wrap && wrap.querySelector('img');
+    if (!wrap || !pimg) {
+      skip('portrait-blend', 'A1 - needs .cover .o-portrait img', 'not found');
+    } else {
+      const wb = win.getComputedStyle(wrap).mixBlendMode;
+      const ib = win.getComputedStyle(pimg).mixBlendMode;
+      (wb === 'multiply' && ib !== 'multiply' ? ok : bad)('portrait-blend',
+        'A1 - the blend must sit on .o-portrait, not on the img inside the ' +
+        'transformed .obj, where its stacking context nullifies it',
+        'wrapper=' + wb + ', img=' + ib);
+    }
+
+    // --- S18 -------------------------------------------------------------
+    for (const [label, w] of [['desktop', win], ['mobile', mwin]]) {
+      const de = w.document.documentElement;
+      (de.scrollWidth <= de.clientWidth ? ok : bad)('no-h-overflow-' + label,
+        'S18 - nothing may push the page sideways',
+        de.scrollWidth + ' wide in a ' + de.clientWidth + ' viewport');
+    }
+
+    // --- the stack actually stacks ---------------------------------------
+    const stacked = doc.body.classList.contains('stack');
+    if (!stacked) {
+      skip('stack-engages', 'the stacked-slide mode is desktop-only', 'body has no .stack class at 1280px');
+    } else {
+      const sticky = secs.filter((s) => win.getComputedStyle(s).position === 'sticky').length;
+      // A section taller than the viewport legitimately gets a negative top -
+      // it scrolls until its bottom arrives. Anything below that floor is the
+      // A2 failure mode, where navh() was read mid-scroll.
+      const floor = (s) => Math.min(0, win.innerHeight - s.offsetHeight) - 2;
+      const outOfRange = secs.filter((s) => parseFloat(s.style.top || '0') < floor(s));
+      (sticky === secs.length && !outOfRange.length ? ok : bad)('stack-engages',
+        'the signature interaction must be running, with believable offsets',
+        sticky + '/' + secs.length + ' sticky; ' +
+        (outOfRange.length ? outOfRange.length + ' section(s) below the floor, e.g. ' +
+          outOfRange[0].dataset.name + ' at ' + outOfRange[0].style.top
+         : 'all offsets within range'));
+    }
+
+    // --- nothing threw ----------------------------------------------------
+    (win.__checkErrors && win.__checkErrors.length
+      ? bad : ok)('no-page-errors',
+      'the page must not throw while doing any of the above',
+      (win.__checkErrors || []).slice(0, 3).join(' | ') || 'no uncaught errors seen');
+
+    win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    tally();
+  }
+
+  function tally() {
+    const p = checks.filter((c) => c === 'pass').length;
+    const f = checks.filter((c) => c === 'fail').length;
+    const s = checks.filter((c) => c === 'skip').length;
+    $('tally').innerHTML = '<b class="' + (f ? 'bad' : 'ok') + '">' +
+      (f ? f + ' FAILED' : 'all passed') + '</b> · ' + p + ' passed' +
+      (s ? ' · ' + s + ' skipped' : '') + ' · ' + checks.length + ' checks';
+    document.title = (f ? '✗ ' + f + ' failed' : '✓ layout ok') + ' — mvltt';
+  }
+
+  $('run').addEventListener('click', run);
+  run();
+})();
+</script>
+</body>
+</html>

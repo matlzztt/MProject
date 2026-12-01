@@ -1,0 +1,5 @@
+{
+  "one-h1": "A7 - no <h1>; name on the cover is three divs, project names run h3 then h2",
+  "meta-description": "A8 - no description, og tags or canonical",
+  "og-image": "A8 - the site previews as a bare URL when shared"
+}
