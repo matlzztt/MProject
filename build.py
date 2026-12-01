@@ -66,8 +66,12 @@ def log(msg: str = "") -> None:
     print(msg, flush=True)
 
 
-def git_rev(repo: Path) -> str:
-    """Short commit of *repo*, or "nogit" if it is not a working tree."""
+def git_rev(repo: Path, paths: tuple[str, ...] = ()) -> str:
+    """Short commit of *repo*, or "nogit" if it is not a working tree.
+
+    "+dirty" means uncommitted changes under *paths* (the whole tree if none):
+    the build passes only what can change its output, so an edit to the docs
+    does not mark a release as unreproducible."""
     try:
         out = subprocess.run(
             ["git", "-C", str(repo), "rev-parse", "--short", "HEAD"],
@@ -76,7 +80,7 @@ def git_rev(repo: Path) -> str:
         if out.returncode == 0:
             rev = out.stdout.strip()
             dirty = subprocess.run(
-                ["git", "-C", str(repo), "status", "--porcelain"],
+                ["git", "-C", str(repo), "status", "--porcelain", "--", *paths],
                 capture_output=True, text=True, timeout=15,
             ).stdout.strip()
             return rev + ("+dirty" if dirty else "")
@@ -150,7 +154,7 @@ def build(version: int | None, label: str | None, dry_run: bool) -> Path | None:
             log(f"        Building v{version} alongside it. If one of those is "
                 f"waiting to ship,")
             log(f"        rebuild it in place instead: python build.py --version N")
-    rev = git_rev(ROOT)
+    rev = git_rev(ROOT, ("src", "build.py"))
     build_id = f"v{version} {MIDDOT} {date} {MIDDOT} {rev}"
     ship = ship_dirname(version, date, label)
 
@@ -231,6 +235,10 @@ def run_checks(path: Path, built: bool, label: str) -> None:
                  "checks/known.json with the BUGS.md id if they are known-open")
     n = sum(1 for l in lines if l.strip().startswith(("PASS", "known")))
     log(f"checks  {label}: {n - len(known)} passed, {len(known)} known-open")
+    # A known-open failure that now passes must be closed, or known.json rots.
+    for l in lines:
+        if "now passes" in l:
+            log("        " + l.strip())
 
 
 def verify(out_root: Path) -> None:
