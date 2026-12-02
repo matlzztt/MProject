@@ -39,6 +39,8 @@ SRC = ROOT / "src"
 DIST = ROOT / "dist"
 VENDOR = ROOT / "vendor"
 
+HOME_URL = "https://mvltt.com/"   # where src/ says the page lives
+PAGES_URL = "https://matlzztt.github.io/"  # where `pages` builds say it lives
 SITE_NAME = "mvltt-site"          # the folder the zip wraps everything in
 MIDDOT = "\u00b7"                 # the "·" the Drive nomenclature uses
 
@@ -152,6 +154,35 @@ def stamp_html(text: str, build_id: str) -> str:
     return text.replace("<head>", "<head>" + meta, 1)
 
 
+# The tags that say where the page lives: the canonical link and every Open
+# Graph / Twitter URL. src/ points them at mvltt.com, which is right for a
+# Drive release. A copy served elsewhere must point them at itself, or its
+# share card is fetched from a host that may not have it, and search engines
+# are told the page they found is a duplicate of whatever mvltt.com serves.
+HOME_TAG_RE = re.compile(
+    r'<(?:link rel="canonical" href|meta (?:property|name)="(?:og|twitter):[a-z:]+" content)'
+    r'="(https?://[^"]*)"')
+
+
+def rehome_html(text: str, home: str, base_url: str) -> tuple[str, int]:
+    """Point the page's own-location tags from `home` to `base_url`."""
+    n = 0
+
+    def swap(m: re.Match) -> str:
+        nonlocal n
+        url = m.group(1)
+        if not url.startswith(home):
+            return m.group(0)
+        n += 1
+        return m.group(0).replace(url, base_url + url[len(home):], 1)
+
+    text = HOME_TAG_RE.sub(swap, text)
+    left = [u for u in HOME_TAG_RE.findall(text) if not u.startswith(base_url)]
+    if left:
+        sys.exit(f"pages: own-location tags still point elsewhere: {left}")
+    return text, n
+
+
 # ---------------------------------------------------------------- build
 
 
@@ -234,13 +265,15 @@ def build(version: int | None, label: str | None, dry_run: bool) -> Path | None:
     return out_root
 
 
-def pages(out: Path) -> Path:
+def pages(out: Path, base_url: str = PAGES_URL) -> Path:
     """Build the site for GitHub Pages: the same files and checks as a release,
     written flat into `out` (default _site/), with no zip and no version folder.
 
     The stamp says "pages" instead of a version number, so the Pages copy is
-    never mistaken for a numbered release of mvltt.com.
+    never mistaken for a numbered release of mvltt.com, and the canonical and
+    share-card URLs point at `base_url` instead of mvltt.com.
     """
+    base_url = base_url.rstrip("/") + "/"
     if not SRC.is_dir():
         sys.exit(f"no src/ at {SRC}")
     rev = git_rev(ROOT, ("src", "build.py"))
@@ -260,7 +293,8 @@ def pages(out: Path) -> Path:
         dest = out / rel
         dest.parent.mkdir(parents=True, exist_ok=True)
         if rel.suffix == ".html" and len(rel.parts) == 1:
-            text = f.read_text(encoding="utf-8")
+            text, n = rehome_html(f.read_text(encoding="utf-8"), HOME_URL, base_url)
+            log(f"rehome  {rel.as_posix()}: {n} URL(s) -> {base_url}")
             dest.write_text(stamp_html(text, build_id), encoding="utf-8", newline="")
         else:
             shutil.copy2(f, dest)
@@ -671,12 +705,14 @@ def main() -> None:
     p.add_argument("--dry-run", action="store_true")
     p.add_argument("--out", type=Path, default=ROOT / "_site",
                    help="output folder for `pages` (default: _site/)")
+    p.add_argument("--base-url", default=PAGES_URL,
+                   help=f"where the `pages` site is served (default: {PAGES_URL})")
     a = p.parse_args()
 
     if a.command == "build":
         build(a.version, a.label, a.dry_run)
     elif a.command == "pages":
-        pages(a.out.resolve())
+        pages(a.out.resolve(), a.base_url)
     elif a.command == "check":
         run_checks(SRC, built=False, label="source")
         log("")
