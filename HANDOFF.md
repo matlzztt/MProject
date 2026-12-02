@@ -27,10 +27,10 @@ do not claim a version is live without checking (see *Is it live?* below).
 | | |
 |---|---|
 | Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` fixed in production; **carries `B8`** (false "28,880 searchable" stat) |
-| Merged, not shipped | **v5** (`A7`, `A8`), **v6** (Tier 1), **v7** (P/02 real engine; fixes `B8`) |
-| Local, not shipped | **v8** in `dist/v8 · 2026-12-01/` — Tier 2: every claim sourced and re-verified on each build (`S6`, `S7`) |
-| Findings | 43 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · 2 in v8 · **14 open** · 0 open S1 in `src/` |
-| Checks | 12 static + 91 claim-source checks (in the build) + 11 layout (in a browser), all green; `known.json` empty |
+| Merged, not shipped | **v5** (`A7`, `A8`), **v6** (Tier 1), **v7** (P/02 real engine; `B8`), **v8** (Tier 2) |
+| Local, not shipped | **v9** in `dist/v9 · 2026-12-01/` — P/01 runs the real `legends_query.py` over a real world (`B3`, `B9`, part of `S5`) |
+| Findings | 44 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · 2 in v8 · 1 in v9 · **14 open** · 0 open S1 in `src/`; `B8`, `B9` live until a newer version ships |
+| Checks | 13 static + 94 claim-source checks (in the build) + 11 layout (in a browser), all green; `known.json` empty |
 
 **Work is local-only for now.** The owner cannot upload to the Drive folder at
 the moment, so new versions are built and tested locally until they say
@@ -88,6 +88,14 @@ default `C:\DFProject\wiki`) and rebuilds the trimmed index from its
 `df_wiki_v2.db` (about a minute; the output is byte-identical if the source has
 not changed); `build.py vendor-pyodide` downloads the runtime into `vendor/`
 (not used by default — see *Decisions* below).
+
+`build.py vendor-legends` copies the **Legends Codex** from its own repository
+(`LEGENDS_CODEX_REPO`, default `C:\DFProject\legends-codex`, local only, not
+on GitHub) into `src/apps/legends/`, and points its fonts at the portfolio's
+files. The Codex's own `tools/build_world.py` builds what it ships:
+`legends_query.py` copied from df-legends-interpreter (pinned) and the world
+database trimmed to the tables it reads (8.2 MB gzipped). Change the Codex
+there, commit, then re-vendor here.
 
 ---
 
@@ -148,7 +156,7 @@ called out in session and withdrawn from the docs.
 | decision | why |
 |---|---|
 | **thermo is a mock-up** | the real tool is a plain ncurses readout; the TUI and graphs are open to-dos in its README |
-| **Legends is a product** | it should get its own repo; it is not part of `df-legends-interpreter` |
+| **Legends is a product** | it has its own repo now (`C:\DFProject\legends-codex`, local, since 2026-12-01); it is not part of `df-legends-interpreter`. The portfolio vendors it |
 | **P/03 shows the method, no live demo** | the corpora are copyrighted books and cannot ship to a browser |
 | **Pyodide loads from a CDN** | self-hosting was built, tested, reverted: it took the zip from 1.9 MB to 7.7 MB, paid on every hand-upload (`S17`) |
 | **P/04 runs the real package** | json2gcs is stdlib-only, so Pyodide runs it unmodified |
@@ -191,18 +199,27 @@ called out in session and withdrawn from the docs.
 
 ## What is worth doing next
 
-1. **Upload v8** once the owner can. It takes `B8` off the live site.
-2. **P/01, Legends.** `FEASIBILITY.md` rates it feasible: `legends_query.py`
-   is stdlib-only. Same shape as P/02 and P/04.
-3. **In df-wiki-search itself, not here:** `build_meta.pages_indexed` records
-   rows ingested (28,880), not rows indexed (9,128). That is how `B8` happened.
+1. **Upload v9** once the owner can. It takes `B8` and `B9` off the live site.
+2. **The visitor-facing S2s:** `A4` (Back leaves the site instead of closing an
+   app), `A5` (the app dialog has no focus trap), `A9` (eager images, every font
+   weight blocking first paint). Each is small and testable in the layout checks.
+3. **`S5` remainder:** `apps/thermo` still inlines 537 KB of JetBrains Mono.
+4. **Owner decisions:** `A10` (the Petrov fonts are a trial licence), a licence
+   for `legends-codex` (it ships GPL-3.0 code), and whether to publish it.
+5. **In the source projects, not here:** df-wiki-search's
+   `build_meta.pages_indexed` counts rows ingested, not indexed (`B8`);
+   df-legends-interpreter's README calls its query layer "unit-tested" with no
+   tests in the repo (`B9`).
 
 ---
 
 ## Loose ends
 
-- v4–v7 are on `main` (P/02 merged as `929bea6`). Tier 2 (v8) is on branch
-  `tier2-claims`.
+- v4–v8 are on `main` (Tier 2 merged as `11bd5af`). P/01 (v9) is on branch
+  `p01-legends-live`.
+- **Tier 2's limit, learned from `B9`:** a claim sourced to a regex over a
+  README proves only that the site agrees with the README. Prefer sources that
+  count or read the thing itself (SQL, files, code), as most claims now do.
 - Background, Skills and Contact are not annotated: they are self-reported CV
   facts with no repository to check them against. The cover and the work index
   headers carry no numbers.

@@ -3,6 +3,77 @@
 Versions are built from `src/` with `python build.py`. The folder name and the
 zip are build outputs; the source of truth is git.
 
+## v9 — 2026-12-01 (local, not shipped)
+
+P/01 runs the real engine. The Legends Codex used to invent its world in
+JavaScript with a seeded random generator. It now runs df-legends-interpreter's
+own `legends_query.py`, unmodified, on CPython compiled to WebAssembly, against
+a real world: 13,946 figures, 96,081 events, 402 sites and 819 entities over
+250 years, exported from Dwarf Fortress and parsed by that project's pipeline.
+
+### The Codex is its own project now
+
+As HANDOFF.md recorded ("Legends is a product"), the Codex moved to its own
+repository, `C:\DFProject\legends-codex`. It's local only; publishing it is the
+owner's call. That repository holds:
+
+- **`tools/build_world.py`.** It copies `legends_query.py` byte-for-byte from
+  df-legends-interpreter, pinned at `31db739`. It then keeps only the 12 tables
+  that file reads, plus `_meta`, and drops the other 20, giving 36.9 MB, or
+  **8.2 MB gzipped**, written deterministically.
+- **`web/api.py`, the bridge.** Records, timelines, relationships, wars,
+  members and event cards come from `legends_query`. The bridge adds only what
+  a browsing UI needs that the query layer doesn't offer: lists with filters,
+  names for event participants, site positions for the map, the events-per-year
+  strip, and the ledger's checks. Every record lists the calls behind it,
+  `legends_query` calls in gold and bridge SQL in grey.
+- **The ledger now checks for real.** Five of the parser's invariants run live,
+  in the browser, against the shipped database. All pass, across up to 196,582
+  rows. The old ledger's ticks were decoration over invented data.
+- **The map** plots the 402 sites at their recorded coordinates. The export
+  carries no terrain, so none is drawn, and the page says so.
+
+The portfolio gets it through **`build.py vendor-legends`**. That copies the
+Codex's `web/` folder, records its commit, and replaces its empty `fonts.css`
+with links to the portfolio's own Petrov files.
+
+### Fixed
+
+- **`B3`, properly this time.** The badge says "Real engine", and the P/01 note
+  says what runs.
+- **`B9` (new, S1, live on v4).** "A pure, **unit-tested** query layer":
+  df-legends-interpreter has no tests at all. It now reads "a pure query layer,
+  importable and testable on its own", sourced to `legends_query.py`'s own
+  docstring. The repo's README makes the same overstatement. Tier 2 had sourced
+  the old claim to that README and passed it, a limit now recorded in HANDOFF.
+- **`S5`, in part.** The Codex no longer inlines 335 KB of base64 copies of
+  fonts the site already ships. `apps/thermo`'s 537 KB inline font remains.
+
+### Checks
+
+- New static check **`legends-engine`**. It requires:
+  - `legends_query.py` and the world to be the bytes the manifest pinned;
+  - the page to load `bridge.js`;
+  - no generated data in `codex.js`;
+  - no base64 in its CSS.
+
+  It was proven against a corrupted world, a reinserted random generator and an
+  inlined font.
+- `no-false-claims` now bans "unit-tested query layer", "generated sample
+  world", and the old world's comment.
+- Claims: `p1.note` re-verifies 13,946 and 96,081 by SQL against `legends.db`.
+  94 source checks pass.
+- Static checks: 13 on the source, 14 on the release. Layout: 11. All pass.
+
+### Measured
+
+- About 3.4 s to the first record from the P/01 card with Pyodide cached.
+  First open downloads about 14 MB: Pyodide 5.6 MB plus the world 8.2 MB.
+- Release zip: **22.25 MB**, up from 14.93 MB.
+- Tested standalone and from the built v9: figures, sites, entities and events;
+  filters, search and paging; the year strip; chronicle paging (25 at a time,
+  through the query layer); phone width with no overflow; no console errors.
+
 ## v8 — 2026-12-01 (local, not shipped)
 
 Tier 2: every claim on the page has a source, and the build re-checks it. Nothing

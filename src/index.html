@@ -108,14 +108,14 @@
       <ul class="bul">
         <li data-claim="p1.b1">Merges two complementary XML exports into one normalized SQLite database with two-pass streaming.</li>
         <li data-claim="p1.b2">Invariant checks halt the build on real defects, like broken joins or sentinel values leaking into data.</li>
-        <li data-claim="p1.b3">Rebuilt from scratch after an audit; a pure, unit-tested query layer sits behind the MCP server, every list paginated.</li>
+        <li data-claim="p1.b3">Rebuilt from scratch after an audit; a pure query layer, importable and testable on its own, sits behind the MCP server, every list paginated.</li>
       </ul>
     </div>
-    <a class="app-card" href="#legends" data-app-title="Legends Codex" data-badge="Sample world" data-real="0" aria-label="Open Legends Codex">
+    <a class="app-card" href="#legends" data-app-title="Legends Codex" data-badge="Real engine" data-real="1" aria-label="Open Legends Codex">
       <div class="demo-bar"><i></i><i></i><i></i><span class="mono">Legends Codex</span><span class="open mono">Open the app →</span></div>
       <div class="app-poster"><img src="img/leg1.webp" alt="Legends Codex civilization view"></div>
     </a>
-    <p data-claim="p1.note" class="demo-note mono">Opens <b>Legends Codex</b>, a front end I built over this database, running on a generated sample world. The repository above is the pipeline — parser, query layer, MCP server; the Codex is a separate piece of work and does not live in it yet.</p>
+    <p data-claim="p1.note" class="demo-note mono">Opens <b>Legends Codex</b>, a browser I built over this database. It runs the project's own <b>legends_query.py</b>, unmodified, on CPython compiled to WebAssembly, against a real world exported from Dwarf Fortress and parsed by the pipeline above: <b>13,946</b> figures and <b>96,081</b> events. The Codex is its own project, not part of this repository. First open downloads about 14&nbsp;MB.</p>
   </div>
 </section>
 

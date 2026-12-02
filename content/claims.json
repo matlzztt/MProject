@@ -255,8 +255,8 @@
    ]
   },
   "p1.b3": {
-   "text": "Rebuilt from scratch after an audit; a pure, unit-tested query layer sits behind the MCP server, every list paginated.",
-   "source": "df-legends-interpreter README: 'Rebuilt from scratch after an assessment'; legends_query.py 'Pure, unit-tested'; pagination envelope",
+   "text": "Rebuilt from scratch after an audit; a pure query layer, importable and testable on its own, sits behind the MCP server, every list paginated.",
+   "source": "df-legends-interpreter README: 'Rebuilt from scratch after an assessment'; legends_query.py 'Pure functions ... unit-testable on its own' (no tests ship - B9); pagination envelope",
    "verify": [
     {
      "kind": "regex",
@@ -267,8 +267,14 @@
     {
      "kind": "regex",
      "repo": "df-legends-interpreter",
-     "path": "README.md",
-     "pattern": "Pure, unit-tested query functions"
+     "path": "legends_query.py",
+     "pattern": "Pure functions: each takes an open sqlite3\\.Connection"
+    },
+    {
+     "kind": "regex",
+     "repo": "df-legends-interpreter",
+     "path": "legends_query.py",
+     "pattern": "No MCP dependency here, so it is unit-testable on its own"
     },
     {
      "kind": "regex",
@@ -279,12 +285,30 @@
    ]
   },
   "p1.note": {
-   "text": "Opens Legends Codex, a front end I built over this database, running on a generated sample world. The repository above is the pipeline — parser, query layer, MCP server; the Codex is a separate piece of work and does not live in it yet.",
-   "source": "This repo: apps/legends is a front end built for the site over a generated sample world (B3)",
+   "text": "Opens Legends Codex, a browser I built over this database. It runs the project's own legends_query.py, unmodified, on CPython compiled to WebAssembly, against a real world exported from Dwarf Fortress and parsed by the pipeline above: 13,946 figures and 96,081 events. The Codex is its own project, not part of this repository. First open downloads about 14 MB.",
+   "source": "This repo: apps/legends is the Legends Codex (its own repo, vendored by build.py vendor-legends); legends_query.py pinned in its manifest (legends-engine check); counts from df-legends-interpreter's legends.db; 14 MB = Pyodide 5.6 MB + world 8.2 MB",
    "verify": [
     {
+     "kind": "check",
+     "id": "legends-engine"
+    },
+    {
+     "kind": "sql",
+     "repo": "df-legends-interpreter",
+     "db": "legends.db",
+     "query": "SELECT COUNT(*) FROM historical_figures",
+     "expect": 13946
+    },
+    {
+     "kind": "sql",
+     "repo": "df-legends-interpreter",
+     "db": "legends.db",
+     "query": "SELECT COUNT(*) FROM historical_events",
+     "expect": 96081
+    },
+    {
      "kind": "manual",
-     "note": "df-legends-interpreter has no front end (AUDIT B3, rechecked 2026-11-30); the Codex runs on a generated sample world shipped in apps/legends"
+     "note": "download measured 2026-12-01: Pyodide 0.28 runtime 5.6 MB (FEASIBILITY.md) + world.db.gz 8.2 MB (apps/legends/vendor/manifest.json)"
     }
    ]
   },
