@@ -11,6 +11,7 @@ nomenclature is an *output* of the build rather than the layout you work in.
     python build.py --dry-run           report, write nothing
 
     python build.py verify-claims       re-check every claim against its source
+    python build.py pages               build the GitHub Pages site into _site/
     python build.py vendor-gurps        copy json2gcs out of its own repo
     python build.py vendor-wiki         copy df-wiki-search + a trimmed index
     python build.py vendor-legends      copy the Legends Codex (its own repo)
@@ -231,6 +232,44 @@ def build(version: int | None, label: str | None, dry_run: bool) -> Path | None:
     verify(out_root)
     run_checks(out_root, built=True, label="release")
     return out_root
+
+
+def pages(out: Path) -> Path:
+    """Build the site for GitHub Pages: the same files and checks as a release,
+    written flat into `out` (default _site/), with no zip and no version folder.
+
+    The stamp says "pages" instead of a version number, so the Pages copy is
+    never mistaken for a numbered release of mvltt.com.
+    """
+    if not SRC.is_dir():
+        sys.exit(f"no src/ at {SRC}")
+    rev = git_rev(ROOT, ("src", "build.py"))
+    build_id = f"pages {MIDDOT} {dt.date.today().isoformat()} {MIDDOT} {rev}"
+    files = walk_src()
+    log(f"build   {build_id}")
+    log(f"source  {len(files)} files, "
+        f"{sum(f.stat().st_size for f in files)/1048576:.2f} MB")
+
+    run_checks(SRC, built=False, label="source")
+    verify_claims(quiet=True)
+
+    if out.exists():
+        shutil.rmtree(out)
+    for f in files:
+        rel = f.relative_to(SRC)
+        dest = out / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if rel.suffix == ".html" and len(rel.parts) == 1:
+            text = f.read_text(encoding="utf-8")
+            dest.write_text(stamp_html(text, build_id), encoding="utf-8", newline="")
+        else:
+            shutil.copy2(f, dest)
+    # Pages runs Jekyll on branch deploys; this keeps it from touching anything.
+    (out / ".nojekyll").write_text("", encoding="utf-8")
+
+    log(f"site    {out.relative_to(ROOT) if out.is_relative_to(ROOT) else out}/")
+    run_checks(out, built=True, label="pages")
+    return out
 
 
 def verify_claims(quiet: bool = False) -> None:
@@ -625,15 +664,19 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("command", nargs="?", default="build",
-                   choices=["build", "check", "verify-claims", "serve", "vendor-gurps",
+                   choices=["build", "pages", "check", "verify-claims", "serve", "vendor-gurps",
                             "vendor-wiki", "vendor-legends", "vendor-pyodide"])
     p.add_argument("--version", type=int, help="version number (default: next)")
     p.add_argument("--label", help='parenthesised label, e.g. "mobile"')
     p.add_argument("--dry-run", action="store_true")
+    p.add_argument("--out", type=Path, default=ROOT / "_site",
+                   help="output folder for `pages` (default: _site/)")
     a = p.parse_args()
 
     if a.command == "build":
         build(a.version, a.label, a.dry_run)
+    elif a.command == "pages":
+        pages(a.out.resolve())
     elif a.command == "check":
         run_checks(SRC, built=False, label="source")
         log("")

@@ -79,6 +79,22 @@ are uncommitted changes. `serve` puts the repo root on `http://127.0.0.1:8800`
 (`.claude/launch.json` has it as `serve` for the browser pane); the layout
 checks are at `/checks/layout.html` and take about 15 seconds.
 
+### GitHub Pages
+
+```powershell
+python build.py pages
+```
+
+writes the site flat into `_site/` (gitignored): same files, same static and
+claim checks, stamped `pages · <date> · <rev>` instead of a version number, no
+zip. `.github/workflows/pages.yml` runs it on every push to `main` and
+publishes `_site/` to GitHub Pages at `https://matlzztt.github.io/` (the repo
+is named `matlzztt.github.io` for that reason). That copy is separate from
+mvltt.com, which still ships only through the Drive folder. All paths are
+relative, so the site also works under a subpath; to try that locally, start
+the `pages` entry in `.claude/launch.json` and open
+`http://127.0.0.1:8802/_site/`.
+
 `tools/og_card.py` renders the share card `src/img/og.jpg`. It needs Pillow,
 so it is not part of the build; rerun it if the name, role or portrait changes.
 
