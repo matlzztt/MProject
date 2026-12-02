@@ -24,24 +24,55 @@
   });
   const view=document.getElementById('appview'),vf=view.querySelector('.av-frame'),
         vt=view.querySelector('.av-title'),vb=view.querySelector('.live-label');
-  let lastY=0;
+  // A4: an app opened from its card gets its own history entry ({app:key}),
+  // so Back - the phone's included - closes the app instead of leaving the
+  // site. A5: while it is open, everything behind it is inert, so Tab cannot
+  // walk out of the dialog into a page nobody can see; closing hands focus
+  // back to whatever opened it.
+  let lastY=0,current=null,opener=null,bg=[];
   function openApp(key){
-    const app=APPS[key];if(!app)return;lastY=scrollY;vt.textContent=app.title;vf.innerHTML='';
+    const app=APPS[key];if(!app||current===key)return;
+    if(current===null){lastY=scrollY;opener=document.activeElement}
+    current=key;vt.textContent=app.title;vf.innerHTML='';
     vb.textContent=app.badge;view.dataset.real=app.real?'1':'0';
     const f=document.createElement('iframe');f.title=app.title+' — '+app.badge;f.src='apps/'+key+'/index.html';vf.appendChild(f);
     f.addEventListener('load',()=>{try{f.contentWindow.addEventListener('keydown',e=>{if(e.key==='Escape')view.querySelector('.av-close').click()})}catch(_){}});
-    view.hidden=false;document.documentElement.classList.add('app-open');requestAnimationFrame(()=>view.classList.add('in'));
+    if(!bg.length){bg=[...document.body.children].filter(e=>e!==view&&!e.inert);bg.forEach(e=>e.inert=true)}
+    view.inert=false;view.hidden=false;document.documentElement.classList.add('app-open');requestAnimationFrame(()=>{if(current!==null)view.classList.add('in')});
     view.querySelector('.av-close').focus({preventScroll:true});
   }
   function closeApp(){
-    if(view.hidden)return;view.classList.remove('in');document.documentElement.classList.remove('app-open');
-    setTimeout(()=>{view.hidden=true;vf.innerHTML=''},reduce?0:350);scrollTo(0,lastY);
+    if(current===null)return;current=null;
+    bg.forEach(e=>e.inert=false);bg=[];
+    // The app goes now, not after the fade: one still loading can call focus()
+    // as it starts (thermo does) and pull focus into a frame about to be
+    // removed, which drops it on <body>. Inert keeps Tab out of the fading bar.
+    vf.innerHTML='';view.inert=true;
+    view.classList.remove('in');document.documentElement.classList.remove('app-open');
+    scrollTo(0,lastY);
+    // Focus goes back now, and again once the fade is over if the browser
+    // dropped it on <body> in between (Chrome can, as the removed frame's
+    // focus is cleaned up). Only ever back to the card - never stolen from
+    // something the visitor has moved to since.
+    const o=opener&&opener!==document.body&&opener.isConnected?opener:null;opener=null;
+    if(o)o.focus({preventScroll:true});
+    setTimeout(()=>{if(current!==null)return;view.hidden=true;
+      if(o&&o.isConnected&&(!document.activeElement||document.activeElement===document.body))o.focus({preventScroll:true})},reduce?0:350);
+  }
+  // The close button and Escape step back over the app's own entry when there
+  // is one; an app reached by a pasted link has none, so its hash is dropped.
+  function requestClose(){
+    if(current===null)return;
+    if(history.state&&history.state.app===current){history.back();return}
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}
+    closeApp();
   }
   function route(){const k=location.hash.slice(1);APPS[k]?openApp(k):closeApp()}
-  view.querySelector('.av-close').addEventListener('click',()=>{if(APPS[location.hash.slice(1)]){try{history.replaceState(null,'',location.pathname+location.search)}catch(e){location.hash=''}}closeApp()});
-  addEventListener('keydown',e=>{if(e.key==='Escape'&&!view.hidden)view.querySelector('.av-close').click()});
+  view.querySelector('.av-close').addEventListener('click',requestClose);
+  addEventListener('keydown',e=>{if(e.key==='Escape'&&current!==null)requestClose()});
+  addEventListener('popstate',route);
   addEventListener('hashchange',route);
-  document.querySelectorAll('.app-card').forEach(c=>c.addEventListener('click',e=>{e.preventDefault();const k=c.getAttribute('href').slice(1);try{history.replaceState(null,'','#'+k)}catch(_){}openApp(k)}));
+  document.querySelectorAll('.app-card').forEach(c=>c.addEventListener('click',e=>{e.preventDefault();const k=c.getAttribute('href').slice(1);if(current===k)return;try{history.pushState({app:k},'','#'+k)}catch(_){}openApp(k)}));
   if(APPS[location.hash.slice(1)])openApp(location.hash.slice(1));
   const plays=[...document.querySelectorAll('[data-play]')].map(root=>{
     const items=[...root.querySelectorAll(':scope > .obj')].map(el=>({el,root,
@@ -138,9 +169,9 @@
   const navh=()=>navEl.offsetHeight+(parseFloat(getComputedStyle(navEl).top)||0);
   const tabs=secs.map((s,i)=>{
     s.style.zIndex=i+1;if(s.classList.contains('foot'))return null;
-    const a=document.createElement('a');a.className='tab px'+(s.classList.contains('dark')?' dk':'');
+    const a=document.createElement('a');a.className='tab px'+(s.classList.contains('dark')?' dk':'');if(s.id)a.href='#'+s.id;
     a.innerHTML='<b>'+String(i+1).padStart(2,'0')+' / '+(s.dataset.name||'')+'</b><span>'+String(i+1).padStart(2,'0')+' / '+String(NS).padStart(2,'0')+'</span>';
-    a.addEventListener('click',e=>{e.preventDefault();go(s)});rail.appendChild(a);return a});
+    a.addEventListener('click',e=>{e.preventDefault();go(s);mark(s)});rail.appendChild(a);return a});
   let tops=[];
   // Rail geometry comes from CSS (--tab-slim, --tab-last) and is read once per
   // measure(), at rest - never during a scroll or a hover transition (S2, S2b).
@@ -152,18 +183,30 @@
     SL=cssPx('--tab-slim');LT=cssPx('--tab-last');
     secs.forEach(s=>{s.style.position='relative';s.style.top=''});
     document.body.classList.toggle('stack',on());
-    if(!on()){secs.forEach(s=>{s.style.position='';s.style.removeProperty('--c')});tops=secs.map(s=>{let t=0,e=s;while(e){t+=e.offsetTop;e=e.offsetParent}return t});return}
+    if(!on()){secs.forEach(s=>{s.style.position='';s.style.removeProperty('--c')});tops=secs.map(s=>{let t=0,e=s;while(e){t+=e.offsetTop;e=e.offsetParent}return t});land();return}
     tops=secs.map(s=>{let t=0,e=s;while(e){t+=e.offsetTop;e=e.offsetParent}return t});
     secs.forEach(s=>{s.style.position='';s.style.top=Math.min(navh(),innerHeight-s.offsetHeight)+'px'});
     bodySize=sizeKey(document.body.getBoundingClientRect());
-    tick();
+    tick();land();
   }
   // A3: every trigger funnels into one measure() per frame. The ResizeObserver
   // ignores the body size measure() itself left behind, so measuring cannot
   // re-trigger itself.
   let queued=false;
   function schedule(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;measure()})}
-  function go(s){const i=secs.indexOf(s);if(!on()){scrollTo({top:Math.max(0,tops[i]-navh())});return}scrollTo({top:Math.max(0,tops[i]-navh()-Math.max(0,i-1)*SL-(i?LT:0)+1)})}
+  function go(s,instant){const i=secs.indexOf(s),o={top:0};if(instant)o.behavior='instant';
+    o.top=on()?Math.max(0,tops[i]-navh()-Math.max(0,i-1)*SL-(i?LT:0)+1):Math.max(0,tops[i]-navh());scrollTo(o)}
+  // A4: section links scroll the stack themselves, so they also write the
+  // section into the address bar - replaced, not pushed, so Back still leaves
+  // the page rather than replaying every click. #top clears it.
+  function mark(s){try{history.replaceState(null,'',s.id&&s.id!=='top'?'#'+s.id:location.pathname+location.search)}catch(_){}}
+  // A link to a section (/#contact) lands like a click would. The browser's own
+  // jump cannot: positions only settle once measure() has stacked the page, so
+  // every measure() re-lands until the visitor takes over or the intro is done.
+  let pending=(()=>{const t=document.getElementById(decodeURIComponent(location.hash.slice(1)));return t&&t.id!=='top'&&secs.includes(t)?t:null})();
+  function land(){if(pending)go(pending,true)}
+  ['wheel','touchstart','keydown','pointerdown'].forEach(ev=>addEventListener(ev,()=>{pending=null},{once:true,passive:true}));
+  setTimeout(()=>{pending=null},3000);
   function tick(){
     if(!on())return;
     const y=scrollY, nh=navh();
@@ -186,7 +229,7 @@
   setTimeout(schedule,2600); // after the 2.4 s intro
   new ResizeObserver(es=>{if(sizeKey(es[es.length-1].contentRect)!==bodySize)schedule()}).observe(document.body);
   document.querySelectorAll('a[href^="#"]').forEach(a=>{const t=document.getElementById(a.getAttribute('href').slice(1));
-    if(t&&secs.includes(t))a.addEventListener('click',e=>{e.preventDefault();go(t)})});
+    if(t&&secs.includes(t))a.addEventListener('click',e=>{e.preventDefault();go(t);mark(t)})});
   measure();
 })();
 
@@ -201,5 +244,5 @@
     f.classList.remove('hit');void f.offsetWidth;f.classList.add('hit');setTimeout(()=>f.classList.remove('hit'),180);
     const h=f.querySelector('.foot-hint');if(h)h.remove();
   });
-  f.querySelector('a[href="#top"]').addEventListener('click',e=>{e.preventDefault();scrollTo({top:0})});
+  f.querySelector('a[href="#top"]').addEventListener('click',e=>{e.preventDefault();scrollTo({top:0});try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}});
 })();

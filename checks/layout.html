@@ -252,11 +252,95 @@
       skip('rail-target', 'S2 - the rail only exists in stack mode', 'body has no .stack class');
     }
 
+    // --- A4: section links are linkable -----------------------------------
+    // A clicked section link must put the section in the address bar, without
+    // adding a history entry per click.
+    const waitFor = async (fn, ms = 3000) => {
+      for (let t = 0; t < ms; t += 50) { if (fn()) return true; await wait(50); }
+      return !!fn();
+    };
+    {
+      const link = doc.querySelector('.nav a[href="#contact"]');
+      const len0 = win.history.length;
+      if (!link) {
+        skip('section-link-url', 'A4 - needs a .nav link to #contact', 'not found');
+      } else {
+        link.click();
+        await wait(100);
+        (win.location.hash === '#contact' && win.history.length === len0 ? ok : bad)('section-link-url',
+          'A4 - a section link must write its section into the URL, replacing the entry rather than adding one',
+          'hash ' + (win.location.hash || '(none)') + ', history ' + len0 + ' -> ' + win.history.length);
+      }
+    }
+
+    // --- A4 + A5: an app is a history entry and a real modal ---------------
+    // thermo is the lightest app: one static file, no Pyodide.
+    {
+      const card = doc.querySelector('a.app-card[href="#thermo"]');
+      const view = doc.getElementById('appview');
+      const isOpen = () => !view.hidden && doc.documentElement.classList.contains('app-open');
+      if (!card) {
+        skip('app-is-history-entry', 'A4 - needs the #thermo app card', 'not found');
+      } else {
+        const hash0 = win.location.hash, len0 = win.history.length;
+        card.focus();
+        card.click();
+        await waitFor(isOpen);
+        (isOpen() && win.location.hash === '#thermo' && win.history.length === len0 + 1 ? ok : bad)(
+          'app-is-history-entry',
+          'A4 - opening an app must push one history entry, so Back has something to undo',
+          'open=' + isOpen() + ', hash ' + win.location.hash + ', history ' + len0 + ' -> ' + win.history.length);
+
+        const behind = [...doc.body.children].filter((e) => e !== view);
+        const notInert = behind.filter((e) => !e.inert);
+        const focusIn = view.contains(doc.activeElement);
+        (!notInert.length && focusIn ? ok : bad)('app-modal',
+          'A5 - while an app is open, the page behind must be inert and focus must be inside the dialog',
+          (notInert.length ? notInert.length + ' element(s) behind not inert, e.g. ' +
+            (notInert[0].id || notInert[0].className || notInert[0].tagName) : 'all ' + behind.length + ' inert') +
+          '; focus ' + (focusIn ? 'inside' : 'on ' + (doc.activeElement && doc.activeElement.tagName)));
+
+        win.history.back();
+        await waitFor(() => !isOpen());
+        // Past the fade-out, and long enough for an app that was still loading
+        // to try to take focus as it is removed.
+        await wait(800);
+        const stillInert = [...doc.body.children].filter((e) => e !== view && e.inert);
+        (!isOpen() && win.location.hash === hash0 ? ok : bad)('back-closes-app',
+          'A4 - Back must close the app and stay on the site, not leave it',
+          'open=' + isOpen() + ', hash ' + (win.location.hash || '(none)') + ' (want ' + (hash0 || '(none)') + ')');
+        (!stillInert.length && doc.activeElement === card ? ok : bad)('app-close-restores',
+          'A5 - closing the app must lift inert and hand focus back to the card that opened it',
+          stillInert.length + ' still inert; focus on ' +
+          (doc.activeElement === card ? 'the card' : doc.activeElement && doc.activeElement.tagName));
+      }
+    }
+
     // --- nothing threw ----------------------------------------------------
     (win.__checkErrors && win.__checkErrors.length
       ? bad : ok)('no-page-errors',
       'the page must not throw while doing any of the above',
       (win.__checkErrors || []).slice(0, 3).join(' | ') || 'no uncaught errors seen');
+
+    // --- A4: a link to a section lands on it ------------------------------
+    // Last, because it reloads the mobile frame.
+    {
+      const mw = await load($('mob'), target + '?check=mob-deep&t=' + Date.now() + '#contact');
+      const md = mw.document, sec = md.getElementById('contact'), mnav = md.querySelector('.nav');
+      // The intro animates the page for ~3.7 s; read only once it has stopped
+      // moving, or this measures the animation instead of where the page landed.
+      let top = NaN, want = NaN, prev = '';
+      for (let t = 0, still = 0; t < 8000 && still < 3; t += 200) {
+        await wait(200);
+        top = sec.getBoundingClientRect().top; want = mnav.getBoundingClientRect().bottom;
+        const now = top.toFixed(1) + '/' + want.toFixed(1) + '/' + mw.scrollY;
+        still = t > 2400 && now === prev ? still + 1 : 0;
+        prev = now;
+      }
+      (near(top, want, 4) ? ok : bad)('deep-link-lands',
+        'A4 - opening /#contact must land the section under the nav, as clicking its link would',
+        'mobile: #contact top ' + top.toFixed(1) + 'px, nav bottom ' + want.toFixed(1) + 'px');
+    }
 
     win.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     tally();

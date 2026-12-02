@@ -29,8 +29,8 @@ do not claim a version is live without checking (see *Is it live?* below).
 | Live on mvltt.com | **v4** (measured 2026-12-01) — `A2` fixed in production; **carries `B8`** (false "28,880 searchable" stat) |
 | Merged, not shipped | **v5** (`A7`, `A8`), **v6** (Tier 1), **v7** (P/02 real engine; `B8`), **v8** (Tier 2) |
 | Local, not shipped | **v9** in `dist/v9 · 2026-12-01/` — P/01 runs the real `legends_query.py` over a real world (`B3`, `B9`, part of `S5`) |
-| Findings | 44 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · 2 in v8 · 1 in v9 · **14 open** · 0 open S1 in `src/`; `B8`, `B9` live until a newer version ships |
-| Checks | 13 static + 94 claim-source checks (in the build) + 11 layout (in a browser), all green; `known.json` empty |
+| Findings | 44 total · 16 fixed in v4 · 2 in v5 · 5 in v6 · 1 in v7 · 2 in v8 · 1 in v9 · 2 in `src/` (`A4`, `A5`, live on Pages) · **12 open** · 0 open S1 in `src/`; `B8`, `B9` live until a newer version ships |
+| Checks | 13 static + 94 claim-source checks (in the build) + 17 layout (in a browser), all green; `known.json` empty |
 
 **Work is local-only for now.** The owner cannot upload to the Drive folder at
 the moment, so new versions are built and tested locally until they say
