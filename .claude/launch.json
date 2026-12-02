@@ -4,14 +4,37 @@
     {
       "name": "serve",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["build.py", "serve"],
+      "runtimeArgs": [
+        "build.py",
+        "serve"
+      ],
       "port": 8800
     },
     {
       "name": "codex",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8801", "--bind", "127.0.0.1", "--directory", "C:/DFProject/legends-codex/web"],
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8801",
+        "--bind",
+        "127.0.0.1",
+        "--directory",
+        "C:/DFProject/legends-codex/web"
+      ],
       "port": 8801
+    },
+    {
+      "name": "pages",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8802",
+        "--bind",
+        "127.0.0.1"
+      ],
+      "port": 8802
     }
   ]
 }
