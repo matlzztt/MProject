@@ -87,7 +87,10 @@ python build.py pages
 
 writes the site flat into `_site/` (gitignored): same files, same static and
 claim checks, stamped `pages · <date> · <rev>` instead of a version number, no
-zip. `.github/workflows/pages.yml` runs it on every push to `main` and
+zip. It also points the canonical link and the Open Graph URLs at
+`https://matlzztt.github.io/` (`--base-url` to change), so the Pages copy's
+share card comes from Pages, not from whatever mvltt.com serves; the visible
+"mvltt.com" text and the contact link are left alone. `.github/workflows/pages.yml` runs it on every push to `main` and
 publishes `_site/` to GitHub Pages at `https://matlzztt.github.io/` (the repo
 is named `matlzztt.github.io` for that reason). That copy is separate from
 mvltt.com, which still ships only through the Drive folder. All paths are
