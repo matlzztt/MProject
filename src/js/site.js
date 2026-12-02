@@ -2,7 +2,6 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mobile=()=>innerWidth<700;
   let Z=10;
-  let tidy=null;
 
   // slide footers, like the deck
   const sls=[...document.querySelectorAll('.sl')];
@@ -98,12 +97,14 @@
   function save(it){const b=bounds(it);if(it.spring)return;it.fx=b.maxX?it.x/b.maxX:0;it.fy=b.maxY?it.y/b.maxY:0}
   function layout(){plays.forEach(p=>p.items.forEach(place))}
 
+  // [data-static] plays (the cover) are placed but never dragged.
   plays.forEach(p=>p.items.forEach(it=>{
+    if(p.root.hasAttribute('data-static'))return;
     const el=it.el;
     el.addEventListener('pointerdown',e=>{
       if(e.button>0)return;
       e.preventDefault();
-      cancelAnimationFrame(it.raf);el.classList.remove('anim');
+      cancelAnimationFrame(it.raf);
       el.setPointerCapture(e.pointerId);el.classList.add('grab');el.style.zIndex=++Z;
       let lx=e.clientX,ly=e.clientY,lt=performance.now();const sx=e.clientX-it.x,sy=e.clientY-it.y;
       it.vx=it.vy=0;
@@ -113,7 +114,6 @@
         it.vx=.6*it.vx+.4*((ev.clientX-lx)/dt*16);it.vy=.6*it.vy+.4*((ev.clientY-ly)/dt*16);
         it.x=nx;it.y=ny;it.tilt=reduce?0:Math.max(-14,Math.min(14,it.vx*.8));
         lx=ev.clientX;ly=ev.clientY;lt=t;draw(it);
-        if(it.root.closest('.cover'))tidy.hidden=false;
       };
       const up=()=>{
         el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);
@@ -144,13 +144,6 @@
       if(Math.abs(tx-it.x)+Math.abs(ty-it.y)+Math.abs(vx)+Math.abs(vy)>.3)it.raf=requestAnimationFrame(step);else{it.x=tx;it.y=ty;it.tilt=0;draw(it)}};
     it.raf=requestAnimationFrame(step);
   }
-  function animateTo(p,fn){
-    p.items.forEach(it=>{cancelAnimationFrame(it.raf);fn(it);if(!reduce)it.el.classList.add('anim');place(it);});
-    setTimeout(()=>p.items.forEach(it=>it.el.classList.remove('anim')),950);
-  }
-  const hero=plays[0];
-  tidy=document.querySelector('[data-reset]');
-  tidy.onclick=()=>{animateTo(hero,it=>{it.fx=null;it.fy=null;it.r=it.r0});tidy.hidden=true};
   let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(layout,80)});
   layout();
   if(document.fonts&&document.fonts.ready)document.fonts.ready.then(layout);

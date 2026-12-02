@@ -45,7 +45,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-off
 .px{padding-left:var(--gut);padding-right:var(--gutR)}
 svg.mark{display:block;fill:var(--ink)}
 /* Read by screen readers and crawlers, never painted. The cover's h1 (A7) is this:
-   the visible name is three draggable .obj words that must stay direct children of .play. */
+   the visible name is three .obj words that must stay direct children of .play. */
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
 
 /* nav */
@@ -75,8 +75,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .play{position:relative;user-select:none;-webkit-user-select:none}
 .obj{position:absolute;left:0;top:0;cursor:grab;touch-action:none;will-change:transform}
 .obj.grab{cursor:grabbing}
-.obj.anim{transition:transform .9s cubic-bezier(.2,.8,.2,1)}
 .obj img{pointer-events:none;-webkit-user-drag:none}
+/* A [data-static] play is laid out by the same code but cannot be dragged, so it
+   must not claim the pointer either: touch-action:none would stop a swipe on the
+   portrait from scrolling the page. */
+[data-static] .obj{cursor:auto;touch-action:auto}
 .obj.grab .lift{box-shadow:0 60px 100px -30px rgba(12,12,30,.5),0 0 0 1px rgba(0,0,0,.14)}
 .hint{display:inline-flex;align-items:center;gap:10px;color:var(--mute)}
 .hint i{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:pulse 1.6s ease-in-out infinite}
@@ -96,7 +99,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 /* COVER */
 .cover{overflow:hidden}
 .cover .play{flex:1;min-height:560px}
-.ghost{position:absolute;right:-2vw;top:2%;font-weight:900;font-size:clamp(160px,24vw,420px);letter-spacing:-.07em;line-height:.8;color:transparent;-webkit-text-stroke:1.5px var(--line);pointer-events:none;z-index:0}
+/* The outlined word spans the cover between its gutters and is sized from that
+   width (cq units of the .ghost itself), so all of it shows at any screen size.
+   3.45 = the word's advance in Petrov Black at -.07em (3.365em, measured) plus
+   the .07em the last letter's ink runs past it, plus the stroke. Capped at the
+   old 420px, right-aligned as before, so wide screens look unchanged. */
+.ghost{position:absolute;left:0;right:0;top:2%;padding-left:var(--gut);padding-right:var(--gutR);container-type:inline-size;text-align:right;white-space:nowrap;font-weight:900;line-height:.8;color:transparent;-webkit-text-stroke:1.5px var(--line);pointer-events:none;z-index:0}
+.ghost span{display:block;font-size:min(420px,calc(100cqw / 3.45));letter-spacing:-.07em;padding-right:.07em}
 .o-mark{width:clamp(170px,22vw,400px)}
 .o-mark svg{width:100%;height:auto;aspect-ratio:229/140}
 .o-word{font-size:clamp(46px,7.4vw,124px);line-height:.92;letter-spacing:-.045em;white-space:nowrap;padding:.04em .02em;font-weight:100}
@@ -107,7 +116,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .o-role p{margin:0;font-size:clamp(18px,1.7vw,26px);line-height:1.25;font-weight:300}
 .o-role p b{font-weight:700}
 .o-role .mono{color:var(--mute);line-height:1.7;font-size:12px}
-.cover .ctrl{position:absolute;right:0;bottom:0;display:flex;gap:8px;z-index:9999}
 .cover .hint{position:absolute;left:0;bottom:8px;z-index:0}
 .btn{all:unset;cursor:pointer;font-family:var(--mono);font-size:13px;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--ink);border-radius:999px;padding:10px 16px;background:var(--paper)}
 .btn:hover{background:var(--ink);color:var(--paper)}
