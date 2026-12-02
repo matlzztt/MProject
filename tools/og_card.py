@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render src/img/og.jpg, the 1200x630 card shown when mvltt.com is shared (A8).
+"""Render src/img/og.jpg, the 1200x630 card shown when the site is shared (A8).
 
     python tools/og_card.py
 
@@ -73,7 +73,7 @@ def main() -> None:
     d.polygon(mark_polygon(path_d, 0.36 * ss, x, 64 * ss), fill=INK)
 
     mono = ImageFont.truetype(str(FONTS / "consola.ttf"), 22 * ss)
-    d.text((x + 96 * ss, 74 * ss), "mvltt.com", font=mono, fill=INK)
+    d.text((x + 96 * ss, 74 * ss), "matlzztt.github.io", font=mono, fill=INK)
 
     light = ImageFont.truetype(str(FONTS / "segoeuil.ttf"), 92 * ss)
     bold = ImageFont.truetype(str(FONTS / "segoeuib.ttf"), 92 * ss)

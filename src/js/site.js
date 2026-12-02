@@ -7,7 +7,7 @@
   // slide footers, like the deck
   const sls=[...document.querySelectorAll('.sl')];
   sls.forEach((s,i)=>{const f=document.createElement('div');f.className='sl-foot px mono';
-    f.innerHTML='<span class="brand"><svg class="mark"><use href="#mark"/></svg>mvltt.com</span><span class="nm">'+s.dataset.name+'</span><span><b>'+String(i+1).padStart(2,'0')+'</b> / '+String(sls.length).padStart(2,'0')+'</span>';
+    f.innerHTML='<span class="brand"><svg class="mark"><use href="#mark"/></svg>matlzztt</span><span class="nm">'+s.dataset.name+'</span><span><b>'+String(i+1).padStart(2,'0')+'</b> / '+String(sls.length).padStart(2,'0')+'</span>';
     s.appendChild(f)});
   const prog=document.getElementById('prog');
   addEventListener('scroll',()=>{const h=document.documentElement.scrollHeight-innerHeight;prog.style.width=(h>0?scrollY/h*100:0)+'%'},{passive:true});
