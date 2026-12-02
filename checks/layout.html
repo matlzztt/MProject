@@ -343,13 +343,17 @@
     {
       const mw = await load($('mob'), target + '?check=mob-deep&t=' + Date.now() + '#contact');
       const md = mw.document, sec = md.getElementById('contact'), mnav = md.querySelector('.nav');
-      // The intro animates the page for ~3.7 s; read only once it has stopped
-      // moving, or this measures the animation instead of where the page landed.
+      // Measured from layout (offsets and scrollY), not bounding boxes: the intro
+      // transforms the page for ~3.7 s, and in a hidden or throttled window that
+      // animation can sit frozen mid-way, so a bounding box reads the animation
+      // rather than where the page landed. Wait for scrollY to settle.
+      const absTop = (e) => { let t = 0; while (e) { t += e.offsetTop; e = e.offsetParent; } return t; };
       let top = NaN, want = NaN, prev = '';
       for (let t = 0, still = 0; t < 8000 && still < 3; t += 200) {
         await wait(200);
-        top = sec.getBoundingClientRect().top; want = mnav.getBoundingClientRect().bottom;
-        const now = top.toFixed(1) + '/' + want.toFixed(1) + '/' + mw.scrollY;
+        top = absTop(sec) - mw.scrollY;
+        want = mnav.offsetHeight + (parseFloat(mw.getComputedStyle(mnav).top) || 0);
+        const now = top.toFixed(1) + '/' + want.toFixed(1);
         still = t > 2400 && now === prev ? still + 1 : 0;
         prev = now;
       }
