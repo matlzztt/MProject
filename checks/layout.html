@@ -161,10 +161,11 @@
                      : before.length + ' section tops unchanged after a scrolled resize');
 
     // --- A1 --------------------------------------------------------------
-    const wrap = doc.querySelector('.cover .o-portrait');
+    // The cover has no portrait any more; About's uses the same rule.
+    const wrap = doc.querySelector('.about .o-portrait');
     const pimg = wrap && wrap.querySelector('img');
     if (!wrap || !pimg) {
-      skip('portrait-blend', 'A1 - needs .cover .o-portrait img', 'not found');
+      skip('portrait-blend', 'A1 - needs .about .o-portrait img', 'not found');
     } else {
       const wb = win.getComputedStyle(wrap).mixBlendMode;
       const ib = win.getComputedStyle(pimg).mixBlendMode;
